@@ -52,6 +52,8 @@ For each target record:
 
 Avoid duplicated coverage across layers unless the layers prove materially different risks.
 
+Stay inside the handoff's `verification.target-budget` (default: the requested behavior plus the direct regression risk of the chosen fix). Use only `verification.viewports`. For each UI target, say whether it needs real data or a small labelled fixture is enough, and plan large real-file loads at most once per gate. Out-of-budget risks go to `residual-risks` as one line, not to new targets.
+
 ## Revision revalidation
 
 When Main supplies a later accepted Coding result after a production-defect revision:

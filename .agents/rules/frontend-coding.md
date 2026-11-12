@@ -16,6 +16,17 @@ Do not use chat history, `.docs/`, `.analysis/`, local plans, or broad repositor
 
 Do not choose an implementation library merely because a capability exists in this control repo. A capability may be loaded only when the handoff routes it and current project evidence is compatible.
 
+## Mandatory visual-gap gate
+
+This gate applies to every frontend production-code execution unit, including resumed work and revisions.
+
+- Before implementing required UI, confirm that the approved design evidence supplied through the bounded handoff covers that UI, its required states, and interactions.
+- If a requirement is absent from the original reference screen, stop the affected implementation and report the visual gap to Main. Main must route Design to explicitly select/reference the original screen in the Stitch provider generation command and obtain a supplemental design in the same configured project and design system before Coding resumes.
+- Required evidence must trace the missing requirement to the original project/screen identity, the Stitch command's reference to that screen, and the generated supplemental screen. A written requirement or a report merely naming the original screen does not satisfy the gate.
+- Coding must not self-design missing UI, invent layouts, or silently use handwritten/provider-substitute designs. Missing original-screen evidence, unavailable Stitch, or inability to reference the original in the provider command blocks the affected scope and returns to Main through the structured report.
+- Design owns provider execution, uses `GEMINI_3_8_FLASH` for Stitch generation, edits, and variants under the Stitch skill, and preserves the original unless the user authorizes an edit. Coding does not call Stitch or expand its own design/context authority to resolve the gap.
+- Reuse existing approved reference evidence when it already covers the requirement; do not request unnecessary generation. Independent scope may proceed only within the assigned handoff and allowed write surface.
+
 ## Topic router
 
 | Evidence in current execution unit/source | Load |
@@ -90,7 +101,9 @@ Record one entry per logical changed boundary contract rather than per symbol or
 Coding validates only what the current handoff and working project's established repository contract assign to Coding. Do not prescribe a second generic lint/format/typecheck/build matrix in the harness.
 
 - Use targeted implementation checks when they are explicitly required to prove the assigned production change.
-- Leave Test-plan behavioral validation to Testing Logic/Testing UI according to their route.
+- Leave Test Plan behavioral validation to the routed Testing specialist within the user-configured profile. The current frontend delivery profile is UI-only: Main runs one Test Plan cycle per accepted Coding result, then Testing UI exercises the bounded user flows in an actual browser at the functional-slice end gate.
+- Under UI-only, Coding does not own test implementation and must not generate unit/integration test code, run unit/integration suites, or perform Testing Logic work. Testing UI may use existing browser automation or a transient real-browser driver within its bounded handoff; repository test-file changes require an explicit write-scope lease. Do not add mandatory build/lint/typecheck checks as a substitute for browser verification; any separately required project checks do not satisfy the UI gate.
+- Return the implemented behavior and bounded source evidence needed by Test Plan. Missing UI runtime/browser setup remains a blocker for Main to reconcile, never a reason to claim UI passed or bypass required validation. UI defects return through Scrum Master's durable `[REVISION]` and a new bounded Coding assignment; Coding does not reroute testing itself.
 - Use existing project scripts/hooks/CI for generic quality gates when that repository contract requires them; do not recreate those gates manually just because files changed.
 - If expected project hooks (for example Husky) are unavailable/not installed in the current environment, report an environment/setup gap instead of silently substituting a harness-owned validation sequence.
 - Report commands actually run, results, failures, and any required checks that could not run. Never make validation pass by weakening configuration, assertions, or unrelated production behavior.

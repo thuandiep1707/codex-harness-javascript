@@ -28,6 +28,10 @@ For a new source change:
 5. assign timing mechanically from the route: Logic targets run after the current Coding result; UI/browser targets are deferred to the functional-slice end-to-end UI gate;
 6. define only the test layers/scenarios/evidence and test-write scope needed for those targets.
 
+## Target budget
+
+Honor `verification.target-budget`, `verification.viewports` and `verification.browser-mode` from the handoff. The default budget is: the behavior the user requested in this delta, plus the regressions the chosen fix can directly cause. Do not add regression sweeps (i18n, lifecycle round-trips, unrelated panels, failure toasts, legends) unless the diff touches that behavior. If you believe a risk outside the budget matters, name it in one line under `residual-risks` instead of planning a target for it. Prefer one viewport for structural checks and smoke the others only when layout can differ.
+
 ## Delta revalidation
 
 When Coding changes production source after a verification failure, Main may supply the previous Test Plan and previous test reports.

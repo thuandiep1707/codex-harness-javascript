@@ -64,7 +64,7 @@ Every Scrum Master dispatch in this workflow must use the operation-specific run
 13. If Test Plan selects `logic|both`, Main dispatches exactly one Testing Logic child for that Coding work item. A Logic production defect is returned in `test-report`, persisted by Scrum Master as `[REVISION]` on the same work item, and Coding is redispatched there.
 14. When Logic passes or is not required, Main dispatches Scrum Master `progress-sync` to persist the Coding `[RESULT]` and complete that work item. If Test Plan selected `ui|both`, the durable result also stores the bounded pending UI verification targets plus their owning Coding key.
 15. Only after Scrum Master confirms Coding completion may Main treat that dependency as satisfied and continue dependency routing.
-16. When all required durable work for a functional slice is complete, Main gathers any pending UI targets from those durable Coding results. If targets exist, Main dispatches exactly one Testing UI child for the functional-slice end-to-end gate.
+16. When all required durable work for a functional slice is complete, Main gathers any pending UI targets from those durable Coding results. If targets exist, Main dispatches exactly one Testing UI child for the functional-slice end-to-end gate. Apply `AGENTS.md` → "UI gate economy": trim targets to the requested behavior plus direct fix risks, use only the configured viewports, a headed hardware-GPU browser, labelled fixtures for structural checks, and one shared Main-owned dev server when slice gates run in parallel.
 17. Testing UI returns one `test-report`. On pass, Main persists the functional-slice UI verification result through Scrum Master `progress-sync`. On a production defect, Main sends the affected Coding key(s) and evidence to Scrum Master, which records `[REVISION]` and returns those same Coding work items to active/in-progress before Main redispatches Coding.
 18. Testing results and test-file changes never trigger Test Plan directly. Only a later accepted Coding result starts another Test Plan cycle.
 19. A functional slice becomes acceptance-ready only after all required durable work is complete and its UI gate is passed or not required.
@@ -127,6 +127,8 @@ Interrupt continuous delivery only when progress requires authority that the wor
 - runtime cleanup that cannot be safely completed or verified.
 
 Do not create artificial approval gates between Brain, Jira planning, Coding, Testing, or Acceptance when current evidence already authorizes continuation.
+
+Not gates: defects found outside the requested change (record a one-line follow-up), Jira close decisions after Brain `accepted` (finalize directly), and residual follow-ups. A user-reported bug or repository chore that does not change approved behavior uses the `AGENTS.md` "Quick-fix lane", not this workflow.
 
 ## Progressive disclosure
 

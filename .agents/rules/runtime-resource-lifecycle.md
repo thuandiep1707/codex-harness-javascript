@@ -46,6 +46,15 @@ The resource creator has first cleanup responsibility. Before returning its fina
 
 Do not report `agent-ready-to-close: true` while an owned resource remains active or cleanup is unverified.
 
+## Background tasks and logs
+
+- Every background poll, wait loop or watcher has a timeout. Before the final report, list your own background tasks and stop any that are still running. A report returned while one of your background tasks still runs is not a completed cleanup.
+- Start dev servers with stdout/stderr discarded unless a log is required. Applications may log credentials in development mode; never persist such logs. If a kept log, trace or screenshot may contain a secret, delete it after use and scan the evidence directory for the secret value without printing it.
+
+## Shared resources
+
+When several children need the same dev server (parallel gates), the handoff names one starter. The starter registers the server and reports it under `handed-over-to-main` instead of stopping it; the others attach read-only and never start, stop or restart it. Main stops the handed-over process tree after the last consumer finishes and verifies the port is released.
+
 ## Port safety
 
 Never kill a process merely because it occupies a port.

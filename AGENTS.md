@@ -116,16 +116,77 @@ Before planning or specialist execution, Brain analysis/revalidation must establ
 
 `analysis-status: ready` is valid only when `authority.status: ready`.
 
+## Mandatory frontend visual-gap gate
+
+Apply this gate to every frontend task and user-facing frontend workflow, including new work, resume, replan, and revisions; it is not limited to a particular feature or screen.
+
+- When approved product requirements include UI, a state, or an interaction that the original reference screen does not cover, Main must route the visual gap to Design before the affected Coding scope can begin. For `plan-only`, record the required Design dependency and stop before specialist execution as usual.
+- Design must explicitly select the original reference screen and reference its exact project/screen identity in the Stitch provider generation command. Stitch must generate a supplemental design for the missing requirement in the same configured project and design system, anchored to that original screen. Mentioning the original screen only in a report is insufficient.
+- Use `GEMINI_3_8_FLASH` for Stitch generation, edits, and variants in accordance with the Stitch skill. Preserve the original screen unless the user has authorized editing it.
+- Before dispatching affected Coding, Main must obtain traceable Design evidence identifying the original screen, the Stitch command's reference to it, the generated supplemental screen, and the requirement covered. Keep durable dependencies/results under Scrum Master ownership and specialist context within the existing handoff and manifest allowlists.
+- Coding must not design the missing UI itself, guess its layout, or treat written requirements alone as visual-design evidence. If Coding discovers an uncovered requirement, it must return the visual gap to Main; Main routes it through Design and the required Jira dependency/reconciliation path before affected implementation resumes.
+- If the original reference cannot be resolved, Stitch is unavailable, or the required original-screen reference cannot be supplied to the provider command, block the affected scope. Main and Coding must not substitute a handwritten design or another provider silently.
+- When existing approved reference evidence already covers the required UI, reuse it; this gate does not require unnecessary Stitch generation.
+
+## Developer self-verification evidence
+
 Developer self-verification evidence is scoped to the Coding change and is not a permanent global PASS:
 
 - after a Coding result, Test Plan reads only the handoff-listed relevant docs plus the bounded actual source diff/current source needed to understand that change;
-- Test Plan alone decides the smallest self-test route `none|logic|ui|both` and verification scope;
+- Test Plan alone decides the smallest self-test route `none|logic|ui|both` and verification scope within the user's configured verification profile;
 - Testing Logic is transient per-Coding-work-item verification; Testing UI is transient end-to-end verification at the functional-slice end gate; neither is a separate Jira work item or standalone QA workflow;
 - product acceptance remains Brain's responsibility; Test Plan does not attempt exhaustive functional-requirement coverage;
 - each accepted Coding result triggers exactly one Test Plan cycle for that Coding change;
 - Logic targets selected by `logic|both` run before that Coding work item is completed; UI targets selected by `ui|both` are persisted with the Coding `[RESULT]` and deferred to the functional-slice end gate;
 - Testing results never trigger Test Plan directly; a production defect returns through Main -> Scrum Master `progress-sync` as a durable `[REVISION]` on the affected Coding work item(s), then Coding runs again, and only the next accepted Coding result triggers the next Test Plan cycle;
 - source/diff state is verification evidence and scope-check input, not the workflow trigger for Test Plan.
+
+### Configured frontend verification profile: UI-only
+
+The user has explicitly configured frontend delivery to use UI-only verification. This is the current default for frontend delivery, including new work, resume, replan, and revisions, until the user changes it. It does not change verification policy for non-frontend work. The general `none|logic|ui|both` protocol remains available for a different user-authorized profile; the following constraints override broader route instructions while UI-only is active.
+
+- Main includes the UI-only constraint in every relevant Coding and verification handoff. Test Plan remains responsible for the bounded verification scope and runs exactly once per accepted Coding result; its route must be `ui`. Main reconciles an incompatible route instead of dispatching Testing Logic or silently skipping UI.
+- Do not dispatch Testing Logic, generate unit/integration test code, or run unit/integration suites for this profile. Coding does not own test implementation. Testing UI may use existing browser automation or a transient real-browser driver within its bounded handoff; repository test-file changes require an explicit write-scope lease. Do not mandate build, lint, or typecheck as a substitute for UI verification. Existing explicitly required project checks remain separate from the UI gate and never count as its pass evidence.
+- Test Plan selects the smallest relevant user flows, states, interactions, expected outcomes, and owning Coding keys. Persist those bounded UI targets with the Coding `[RESULT]`; aggregate them into one Testing UI gate when the functional slice's required execution units are complete.
+- Testing UI must exercise those user flows end-to-end in an actual browser against the running application. Source review, screenshots without interaction, mocked test results, or generic quality checks do not prove this gate passed.
+- Missing browser/runtime access or other required UI setup returns a bounded blocker; it never authorizes `none`, a fabricated pass, or acceptance with required UI unverified. Missing pending targets in a UI-only slice must be reconciled before acceptance, not interpreted as permission to skip the gate.
+- A UI production defect follows Main -> Scrum Master `progress-sync` -> durable `[REVISION]` on the affected Coding key(s) -> Coding -> one Test Plan cycle for the next accepted Coding result -> the affected functional-slice Testing UI gate. Testing reports alone never trigger Test Plan.
+- On resume, reuse valid durable UI targets and results for the current scope. An earlier UI waiver or non-browser result does not satisfy newly requested UI verification; Main must reconcile the affected gate through the existing bounded handoff/Jira path. Preserve the mandatory Stitch visual-gap gate throughout this profile.
+
+### UI gate economy
+
+Real-browser gates are the most expensive step in delivery. These rules keep them bounded without weakening the UI-only pass criteria above.
+
+- **Target budget.** A gate verifies only (1) the behavior the user actually requested in the current delta and (2) the one or two regressions the chosen fix can directly cause (for example, raising a z-index → dialogs/menus/popovers must still paint above it). Main trims Brain's proposed gate targets to that set before the Test Plan dispatch and states the budget in the `verification-handoff` (`verification.target-budget`). Test Plan must stay inside it. Do not add i18n sweeps, lifecycle round-trips, opacity/legend/fixture checks, failure-toast checks, or other regression sweeps unless the diff touches that behavior.
+- **Viewport set.** Use only the configured viewport set (`verification.viewports`). Current user-configured default for frontend delivery: `1920x1080`, `1440x900`, `1366x768` (desktop and laptop only). Do not add mobile/tablet/other widths unless the user asks. Findings at unconfigured viewports are out of scope.
+- **Browser mode.** Testing UI runs a headed, real browser on the machine's hardware GPU (Playwright: `channel: 'msedge'` or Chrome, `headless: false`, `--ignore-gpu-blocklist`, `--enable-gpu-rasterization`), keeps windows visible, and records `UNMASKED_RENDERER_WEBGL` before any measurement. A software renderer (SwiftShader/llvmpipe) is a blocker for WebGL/map-heavy screens, not a slower fallback. Headless software GL made map/3D gates 5–7× slower in practice.
+- **Data economy.** Load large real files (hundreds of MB) at most once per gate, and only for the target that needs real data. Use small, explicitly labelled fixtures (browser-level interception, never BE writes) for structural checks such as stacking, layout, or request counting. When the backend lacks required data, user-approved labelled fixtures are allowed; a fixture result never closes a real-data target.
+- **Parallel gates.** Independent slice gates may run concurrently when each uses a different test account. Exactly one dev server is started by one child and handed to Main (`handed-over-to-main`); the others attach read-only; Main stops it after all gates finish.
+- **Partial gates.** If the user stops a gate or declines its remainder, record the measured part plus the user decision as durable evidence. Brain judges acceptance on that evidence and lists unrun items as a user-waived residual, not as a pass.
+- **Failed gates: look before deciding.** When a gate reports a failed target, or a failure with `attribution: unknown`, Main opens the gate's own evidence before choosing any next step (revision, replan, hiding a feature, waiver, or a question to the user): the screenshot of the failed state, and the screenshot of the last passing state on the same screen. Main checks that the passing state actually looks right (the screen is rendered, not blank or frozen) and that the reported symptom is the first visible fault, not a consequence of an earlier one. The child's text report alone is not enough for this decision. A gate once reported "OBJ displayed: passed" and "OBJ→LAZ failed" while its own screenshots showed a blank map from the moment OBJ displayed; acting on the report alone cost a docs change, a revalidation, a revision, and a re-gate before the real fault was found by reading two images.
+
+## Quick-fix lane
+
+Not every request needs the full delivery workflow. Use this lane when the user reports a concrete defect or asks for a repository chore, and the fix does not change approved product behavior:
+
+- runtime/console errors, crashes, React key or hook warnings, broken imports, type or lint failures, failing commit hooks;
+- merge or rebase conflicts, formatter/linter autofix, "check lint/type before I push".
+
+Rules:
+
+1. No Brain revalidation, Scrum Master, Jira mutation, Test Plan, or Testing gate unless the user asks for them.
+2. Repository chores that do not author product behavior (git merge/conflict resolution, formatter/linter `--fix`, typecheck/lint runs) may be run by Main directly. A behavior-changing code edit goes to exactly one bounded Coding child with an exact single-file (or minimal) lease and the error text.
+3. Verify only with the project's existing cheap checks (format, lint, typecheck) on the touched files. Do not start a dev server or browser. The user verifies the behavior; say clearly that it was not run.
+4. If the fix would change approved product behavior or docs, stop and use the normal `replan`/revision path instead.
+5. When a conflict reveals two competing implementations of the same feature, ask the user which one wins before resolving. Do not merge semantic conflicts by guessing. Resolve only data-level conflicts (JSON keys, imports) automatically.
+
+## User interaction economy
+
+- Stay inside the requested scope. Defects found outside the requested change (including pre-existing ones) are recorded as a one-line follow-up in the next durable `[RESULT]`; they are not turned into questions, revisions, or proposed fixes unless the user asks. They never block acceptance of the requested delta.
+- After Brain returns `accepted`, Main dispatches Scrum Master `finalize` without asking the user. Ask only when an explicit earlier user instruction conflicts with closing (for example, "keep it open until X").
+- Ask the user only for decisions that change what gets built. When the user answers with a revision request but no detail, offer concrete options once.
+- When the user narrows scope, viewports, browser mode, or verification depth, apply it to every later handoff in the session and treat it as the project default.
+- **Example table before code.** When a request defines a rule with several edge cases (how inputs map to outputs: folder structures to groups, names to matches, fallbacks, error conditions), Main writes a compact example table first: one row per case, concrete input, resulting output or error, including the ambiguous cases and the choice made for each. Main shows it to the user once and dispatches Coding only after the user confirms or corrects it; the confirmed table goes into the handoff as the acceptance examples. A later change to the rule updates the table first. This applies in every lane, including the quick-fix lane. Skip it for rules with one obvious behavior. Coding a grouping rule before its examples were agreed led to four rewrites, with flattening, renaming, and special-folder logic written and then deleted.
 
 ## Pause intent detection
 
@@ -242,6 +303,17 @@ The runtime profile is a compute policy only; it does not change Scrum Master au
 
 Main consumes the compact report and does not duplicate full Jira issue descriptions into its working context unless a workflow decision specifically requires them.
 
+Batch Jira work per checkpoint: one Scrum Master dispatch persists every `[RESULT]`/`[REVISION]`/note and transition that belongs to the same workflow checkpoint across all affected keys (for example "close both Coding units", or "persist both gate results"). Do not spawn one Scrum Master child per key or per comment.
+
+Fold small Jira operations into the next checkpoint. A single comment, a single transition, or the result of one unit is not a reason for its own Scrum Master dispatch (each dispatch costs a full child start for a few lines of Jira). Main holds the confirmed evidence in transient state and sends it with the next dispatch that is needed anyway:
+
+- `planning`/`replan` also moves the dependency-ready units it just created into the active state;
+- the `progress-sync` that completes a unit also carries any waiver, note, or follow-up recorded since the last dispatch and moves the next dependency-ready unit(s) into the active state;
+- results of units that finish close together (including a Design result or blocker) are persisted in one dispatch;
+- a gate result and the revision it causes are persisted together.
+
+Do not hold a mutation back when something waits on it: a dependency that must be confirmed complete before the next dispatch, a pause, a blocker that stops the workflow, or finalization. On pause or blocker, everything still held is flushed in that same dispatch.
+
 Durable product specialists with their own Jira execution unit (currently Design and Coding) may read Jira directly, but only by the exact keys allowlisted in the current `issue-handoff`: their own execution unit, parent functional-slice boundary, optional work-container when explicitly required, and listed direct dependencies. They must not browse/search unrelated Jira work, broad comment history, sprint state, or sibling branches.
 
 Specialists never mutate Jira. Jira creation, comments, field updates, workflow transitions, and other durable mutations remain Scrum Master responsibilities.
@@ -290,6 +362,16 @@ Brain and Scrum Master are normally closed immediately after their bounded resul
 
 If an owned child cannot be closed or closure cannot be verified, return `runtime-cleanup-blocked`.
 
+### Context budget for a reused child
+
+Continuing the same child keeps its knowledge of the code, but every continuation re-reads its whole context. A Coding child reused for many follow-ups in one session grew past 400k tokens, so one-line changes were paying for all of it.
+
+- Main tracks each reused child's reported context size.
+- When a Coding child's context exceeds about 150k tokens, Main closes it after its current result and sends the next request to a fresh Coding child.
+- The fresh child gets a compact handoff written by Main: the files and modules involved, the contracts and decisions still in force (including any confirmed example table), what was just changed, and the exact new request. It does not get the old child's transcript.
+- Rotate at a request boundary, never in the middle of an unfinished change. A follow-up that only corrects the change the child just made may still go to the same child.
+- The same limit applies to any other role that is continued across turns (for example the Document Agent); prefer rotation at a natural stage boundary.
+
 ## Write-scope leases
 
 Before a writable specialist dispatch:
@@ -317,6 +399,8 @@ Apply `.agents/rules/runtime-resource-lifecycle.md` whenever a child starts a de
 - Never terminate a process merely because it occupies a port.
 - Runtime cleanup must verify the owned process tree is stopped and known owned ports are released before the child is considered ready to close.
 - If cleanup cannot be completed safely or verified, return `runtime-cleanup-blocked`.
+- No unbounded waits. Every background poll or watcher a child starts has a timeout, and the child stops it before returning. A child that reports completion while its own background task still runs is not closed: Main stops it and verifies nothing it owned remains (a forgotten `until ...; sleep` loop once ran for 6 hours after its report).
+- Secret-safe logs. Start dev servers with stdout/stderr discarded unless a log is required, and never persist server logs, traces, or screenshots that can contain credentials. If a log may contain a secret, delete it after use and scan the evidence directory for the secret value without printing it.
 
 The runtime resource ledger is transient. Do not persist it as a product-repository workflow database or use Jira as a live process registry.
 
@@ -333,11 +417,11 @@ For `new`:
 7. Main dispatches dependency-ready specialists, respecting runtime capacity and write-scope leases.
 8. For each returned durable-work specialist result, Main verifies assigned scope, context-version, protocol/evidence validity, source diff, runtime cleanup, and child closure.
 9. Each accepted Coding result triggers exactly one Test Plan cycle. Main composes a bounded `verification-handoff` from the relevant docs, source diff/current source, and implementation report.
-10. Test Plan returns `testing-route: none|logic|ui|both`. If Logic is selected, Main dispatches exactly one Testing Logic child for that Coding work item.
-11. A Logic production defect returns as `test-report`; Main sends the confirmed evidence to Scrum Master `progress-sync`, which records `[REVISION]` on the same Coding work item and keeps/returns it to active/in-progress. Main then redispatches Coding, and only the next accepted Coding result starts a new Test Plan cycle.
+10. Test Plan returns a route within the configured verification profile: `ui` under the current UI-only profile. Only under a different user-authorized profile may it select `none|logic|ui|both`; if Logic is selected there, Main dispatches exactly one Testing Logic child for that Coding work item.
+11. Under a profile permitting Logic, a Logic production defect returns as `test-report`; Main sends the confirmed evidence to Scrum Master `progress-sync`, which records `[REVISION]` on the same Coding work item and keeps/returns it to active/in-progress. Main then redispatches Coding, and only the next accepted Coding result starts a new Test Plan cycle. UI-only delivery skips this Logic step.
 12. When Logic passes or is not required, Main dispatches Scrum Master `progress-sync` to persist the Coding `[RESULT]` and complete that Coding work item. If Test Plan selected UI, the `[RESULT]` must also persist the bounded pending UI verification targets and their owning Coding key so they survive pause/resume.
 13. Only after Scrum Master confirms Coding completion may Main treat that Coding dependency as satisfied and continue dependency routing.
-14. When all required durable execution units for a functional slice are complete, Main checks their durable results. If no pending UI targets exist, the slice may proceed toward acceptance. If pending UI targets exist, Main composes one aggregated UI `verification-handoff` and dispatches exactly one Testing UI child for the functional-slice end-to-end gate.
+14. When all required durable execution units for a functional slice are complete, Main checks their durable results. Under UI-only, the required browser gate must pass; missing pending targets require reconciliation unless valid UI pass evidence already covers the current scope. Under a different user-authorized profile, no required UI targets may allow the slice to proceed toward acceptance. If pending UI targets exist, Main composes one aggregated UI `verification-handoff` and dispatches exactly one Testing UI child for the functional-slice end-to-end gate.
 15. Testing UI returns one `test-report` covering all contributing Coding work items. On pass, Main persists the functional-slice UI verification result through Scrum Master `progress-sync`; the slice becomes acceptance-ready. On a production defect, Main sends the affected Coding key(s) and evidence to Scrum Master `progress-sync`, which records `[REVISION]` and returns those same Coding work items to active/in-progress; Main then resumes Coding from those items.
 16. Main dispatches Brain for final acceptance only when all required durable execution units are complete and every required functional-slice UI gate is passed or not required.
 17. If Brain returns `revision-required` or `blocked`, Main keeps the Jira scope non-terminal and routes only the affected scope through revalidation/replan/revision.
@@ -471,7 +555,7 @@ One child agent = one configured role. Never execute another role.
 
 Main is the Orchestrator and is not represented by a child-agent module.
 
-Test Plan owns testing classification and returns exactly one route: `none|logic|ui|both`. Main routes it mechanically and never reclassifies from source or Git diff.
+Test Plan owns testing classification and returns exactly one route within the configured verification profile: `ui` under UI-only, or `none|logic|ui|both` under a different user-authorized profile. Main routes a valid result mechanically and never reclassifies from source or Git diff.
 
 ### Test Plan runtime profiles
 
@@ -565,3 +649,5 @@ When Brain returns `accepted`, Main dispatches Scrum Master `finalize`. Scrum Ma
 Only after that Jira mutation is confirmed and all child/runtime cleanup is resolved may Main report `accepted`.
 
 A `blocked` or `revision-required` Brain report never authorizes terminal Jira completion.
+
+For a delta acceptance (replan or revision of an already-accepted slice), Brain judges the requested delta and the regressions it causes. Defects outside the delta, including pre-existing ones discovered by the gate, are listed as tracked follow-ups and do not make the delta `revision-required`. Residual follow-ups (for example real-data checks pending on the backend) are recorded in the finalize `[RESULT]`; they do not require a separate user confirmation before `finalize`.

@@ -36,6 +36,7 @@ Do not scan unrelated capabilities.
 - Do not impose a harness-specific documentation directory.
 - Reuse valid existing documents as upstream context. Author only missing, incomplete, or affected documents/sections.
 - Preserve unrelated content.
+- Minimal delta by default. For a small decision change on an already-approved package (a feature temporarily disabled, a z-order or default-behavior rule), first draft the smallest consistent edit: a self-contained decision row that names the IDs/sections it overrides, plus the header/approval lines. Offer inline edits across every PR/FB/UI section only when the decision row alone would leave development guessing. Users found exhaustive inline "tạm vô hiệu" edits too heavy.
 - Do not mutate target documentation before user approval.
 - Do not modify product implementation source, Jira, Git history, or external systems.
 - Do not make architecture, package/library, API-contract, database, coding-convention, or implementation-planning decisions.
