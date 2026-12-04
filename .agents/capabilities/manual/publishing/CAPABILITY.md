@@ -46,7 +46,7 @@ The script enforces the workflow's output location policy: it refuses a missing 
 
 Cover (brand band, logo, title, version) → document info and change history → table of contents → chapters (each on a new page, numbered `N.` / `N.M`, chapter info line from front matter) → list of figures. Header shows the manual title; footer shows "Trang X / Y". Figures and tables are numbered per chapter.
 
-Supported Markdown: headings `#`–`###`, paragraphs, bold/italic/inline code/links, nested lists with "Kết quả:" continuation lines, fenced code, tables with a `Bảng:` caption line, standalone images with title captions, GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!WARNING]`, `[!CAUTION]`), `<!-- pagebreak -->`. Mermaid fences are not rendered; reference a rendered PNG instead.
+Supported Markdown: headings `#`–`###`, paragraphs, bold/italic/inline code/links, nested lists with "Kết quả:" continuation lines, fenced code, transcript frames (```` ```terminal ```` / ```` ```chat ```` with optional `title="…"`), tables with a `Bảng:` caption line, standalone images with title captions, GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!WARNING]`, `[!CAUTION]`), `<!-- pagebreak -->`. Mermaid fences are not rendered; reference a rendered PNG instead.
 
 ## Checks the build enforces
 

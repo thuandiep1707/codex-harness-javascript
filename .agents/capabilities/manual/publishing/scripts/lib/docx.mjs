@@ -204,6 +204,17 @@ export class DocxBuilder {
         case "code": {
           if (b.lang === "mermaid") this.warn(`Chapter ${ctx.chapter}: mermaid block rendered as code; render it to PNG and reference the image (manual/visual-capture).`);
           const lines = b.lines.length ? b.lines : [""];
+          if (b.lang === "terminal" || b.lang === "chat") {
+            // Transcript frame: dark terminal/chat window rendered as text (searchable, editable).
+            const t = this.brand.colors;
+            const bar = this.p(this.run(`●  ●  ●   ${b.title || (b.lang === "chat" ? "Chat" : "Terminal")}`, { color: t.terminalMuted, size: this.brand.sizes.caption }), { style: "CodeBlock", spacing: 'w:after="80"', keepNext: true });
+            const body = lines.map((l) => {
+              const prompt = /^(\$|>|❯|›)\s/.test(l);
+              return this.p(this.run(l || " ", { color: prompt ? t.terminalAccent : t.terminalText, bold: prompt }), { style: "CodeBlock", keepNext: true });
+            });
+            out.push(this.boxed([bar, ...body], { fill: t.coverBg }));
+            break;
+          }
           out.push(this.boxed(lines.map((l) => this.p(this.run(l || " "), { style: "CodeBlock" })), { fill: this.brand.colors.codeBg }));
           break;
         }
@@ -322,11 +333,13 @@ export class DocxBuilder {
       this.table(
         [
           ["Thuộc tính", "Giá trị"],
-          ["Tên tài liệu", m.title],
-          ["Phiên bản tài liệu", m.version || ""],
-          ["Áp dụng cho", m.appliesTo || ""],
-          ["Ngày phát hành", m.date ? formatDate(m.date) : ""],
-          ["Đối tượng đọc", m.audience || ""],
+          ...[
+            ["Tên tài liệu", m.title],
+            ["Phiên bản tài liệu", m.version],
+            ["Áp dụng cho", m.appliesTo],
+            ["Ngày phát hành", m.date && formatDate(m.date)],
+            ["Đối tượng đọc", m.audience],
+          ].filter(([, v]) => v),
           ["Ngôn ngữ", m.language === "en" ? "English" : "Tiếng Việt (giữ nguyên thuật ngữ kỹ thuật tiếng Anh)"],
         ],
         { widths: [1, 2.4] },

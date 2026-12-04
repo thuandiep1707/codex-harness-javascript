@@ -73,6 +73,11 @@ const pairs = [
   ["text on table header", C.text, C.tableHeaderBg, 4.5],
   ["cover text on cover background", C.coverText, C.coverBg, 4.5],
   ["comparison header (white) on primaryStrong", "#FFFFFF", C.primaryStrong, 4.5],
+  ...(C.terminalText ? [
+    ["terminal text on terminal background", C.terminalText, C.coverBg, 4.5],
+    ["terminal prompt on terminal background", C.terminalAccent, C.coverBg, 4.5],
+    ["terminal title on terminal background", C.terminalMuted, C.coverBg, 4.5],
+  ] : []),
   ...Object.entries(brand.callouts || {}).flatMap(([k, v]) => [
     [`${k} label on fill`, v.border, v.fill, 4.5],
     [`text on ${k} fill`, C.text, v.fill, 4.5],

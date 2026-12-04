@@ -39,6 +39,7 @@ Use exactly the templates in `references/page-templates.md`. Each chapter is one
 - **Formatting:** commands, file names, paths, config keys, and literal values in `backticks`. Agent roles capitalized: Main, Brain, Scrum Master. UI labels in **bold** exactly as shown on screen.
 - **Steps:** numbered list; one action per step; the expected result follows the step as a separate sentence starting "Kết quả:".
 - **Environment differences:** when an action differs between environments, use a two-column table whose header row is exactly `| Codex | Claude Code |` (the publisher styles it as a comparison table).
+- **Transcripts:** commands and agent replies go in ```` ```terminal title="…" ```` (shell) or ```` ```chat title="…" ```` (chat) fences. Lines starting with `$ `, `> `, `❯ ` or `› ` are shown as the user's input. Write "Ví dụ minh họa:" above a transcript that was not captured from a real run.
 - **Callouts:** only GitHub alert syntax with fixed meanings:
   - `> [!NOTE]` extra context; `> [!TIP]` a better way; `> [!WARNING]` risk of wasted work or wrong result; `> [!CAUTION]` risk of data loss, security, or cost.
 - **Figures:** `![Mô tả ngắn](assets/<chapter>/<file>.png "Chú thích hiển thị dưới hình")`. The alt text describes the image; the title becomes the numbered caption. Every image has both.

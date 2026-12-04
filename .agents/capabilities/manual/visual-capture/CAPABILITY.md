@@ -14,7 +14,7 @@ Write one entry per image (protocol: `.protocols/manual-shot-list.yaml`) while a
 
 | Step kind | Method | Output |
 | --- | --- | --- |
-| Typing a command and reading the agent's reply (CLI, chat) | **Transcript frame**: run or obtain a real transcript, redact it, and render it as a styled terminal/chat frame | PNG from text; re-render when text changes |
+| Typing a command and reading the agent's reply (CLI, chat) | **Transcript frame**: a fenced block ```` ```terminal title="Codex" ```` or ```` ```chat title="Claude Code" ```` holding a real, redacted transcript; the publisher renders it as a dark window. A transcript not taken from a real run is captioned "Ví dụ minh họa" in the line above it | Text in the document (searchable, editable); no image |
 | Web application UI | **Browser capture**: Playwright or the runtime's browser, fixed viewport 1440×900, demo account | PNG |
 | Desktop app or terminal UI (Codex app, Claude desktop, IDE, permission dialogs, connector setup) | **Desktop capture** through computer use; the user performs actions the agent may not (see below) | PNG |
 | Long flow (delivery, pause/resume) | **Step sequence**: 3–5 numbered stills; for CLI, a scripted VHS `.tape` exporting frames | PNG ①②③ |

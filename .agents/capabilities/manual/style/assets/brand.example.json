@@ -14,7 +14,10 @@
     "codeText": "#111827",
     "tableHeaderBg": "#EEF0FE",
     "coverBg": "#0B1026",
-    "coverText": "#FFFFFF"
+    "coverText": "#FFFFFF",
+    "terminalText": "#E5E7EB",
+    "terminalAccent": "#2CD4E0",
+    "terminalMuted": "#9CA3AF"
   },
   "gradient": ["#9F45D2", "#7476F1", "#2CD4E0"],
   "roles": {

@@ -41,13 +41,13 @@ export function parseBlocks(body) {
     const h = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
     if (h) { blocks.push({ type: "heading", level: h[1].length, text: h[2] }); i += 1; continue; }
 
-    const fence = line.match(/^```\s*([\w-]*)/);
+    const fence = line.match(/^```\s*([\w-]*)\s*(?:title="([^"]*)")?/);
     if (fence) {
       const code = [];
       i += 1;
       while (i < lines.length && !/^```/.test(lines[i])) { code.push(lines[i]); i += 1; }
       i += 1;
-      blocks.push({ type: "code", lang: fence[1] || "", lines: code });
+      blocks.push({ type: "code", lang: fence[1] || "", title: fence[2] || "", lines: code });
       continue;
     }
 
