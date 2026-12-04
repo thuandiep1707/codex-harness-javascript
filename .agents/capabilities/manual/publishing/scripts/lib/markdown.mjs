@@ -30,7 +30,7 @@ export function stripComments(body) {
   return parts
     .map((part, idx) => {
       if (idx % 2 === 1) return part; // fenced code
-      const marked = part.replace(/<!--(?!\s*pagebreak\s*-->)[\s\S]*?-->/g, MARK);
+      const marked = part.replace(/[ \t]*<!--(?!\s*pagebreak\s*-->)[\s\S]*?-->/g, MARK);
       if (!marked.includes(MARK)) return part;
       return marked
         .split("\n")
@@ -112,7 +112,8 @@ export function parseBlocks(body) {
         const m = l.match(LIST_ITEM);
         const last = items[items.length - 1];
         if (m) {
-          items.push({ indent: m[1].replace(/\t/g, "    ").length, ordered: /\d/.test(m[2]), text: m[3], children: [] });
+          // An ordered list keeps the author's first number, so steps can continue after a heading ("5." under a new ###).
+          items.push({ indent: m[1].replace(/\t/g, "    ").length, ordered: /\d/.test(m[2]), start: parseInt(m[2], 10) || 1, text: m[3], children: [] });
           i += 1;
         } else if (!isBlank(l) && /^\s{2,}\S/.test(l) && last && NESTED_BLOCK.test(l.trim())) {
           // Indented block inside the item: collect it, dedent, parse recursively.
@@ -140,8 +141,13 @@ export function parseBlocks(body) {
             else last.children.push({ type: "listpara", text: t });
           } else last.text += ` ${t}`;
           i += 1;
-        } else if (isBlank(l) && (LIST_ITEM.test(lines[i + 1] || "") || /^\s{2,}\S/.test(lines[i + 1] || ""))) {
-          i += 1;
+        } else if (isBlank(l)) {
+          // Blank lines (one or more) stay inside the list when the list continues after them.
+          let j = i;
+          while (j < lines.length && isBlank(lines[j])) j += 1;
+          const next = lines[j] || "";
+          if (!(LIST_ITEM.test(next) || /^\s{2,}\S/.test(next))) break;
+          i = j;
         } else break;
       }
       const base = Math.min(...items.map((it) => it.indent));

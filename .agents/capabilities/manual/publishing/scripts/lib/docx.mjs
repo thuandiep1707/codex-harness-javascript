@@ -182,9 +182,9 @@ export class DocxBuilder {
   }
 
   // ---------- numbering ----------
-  newList(ordered) {
+  newList(ordered, start = 1, level = 0) {
     const numId = this.numbering.length + 3; // 1 = bullets, 2 = decimal base
-    this.numbering.push({ numId, abstract: ordered ? 2 : 1 });
+    this.numbering.push({ numId, abstract: ordered ? 2 : 1, start, level });
     return numId;
   }
 
@@ -233,7 +233,7 @@ export class DocxBuilder {
           const numIds = {};
           for (const it of b.items) {
             const key = `${it.level}:${it.ordered}`;
-            if (!numIds[key]) numIds[key] = it.ordered ? this.newList(true) : 1;
+            if (!numIds[key]) numIds[key] = it.ordered ? this.newList(true, it.start || 1, it.level) : 1;
             out.push(this.p(this.inline(it.text), { style: "ListParagraph", numId: numIds[key], ilvl: it.level }));
             const ind = 720 + it.level * 360;
             for (const child of it.children) {
@@ -460,7 +460,7 @@ export class DocxBuilder {
     const nums =
       `<w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="2"/></w:num>` +
       this.numbering
-        .map((n) => `<w:num w:numId="${n.numId}"><w:abstractNumId w:val="${n.abstract}"/>${[0, 1, 2].map((i) => `<w:lvlOverride w:ilvl="${i}"><w:startOverride w:val="1"/></w:lvlOverride>`).join("")}</w:num>`)
+        .map((n) => `<w:num w:numId="${n.numId}"><w:abstractNumId w:val="${n.abstract}"/>${[0, 1, 2].map((i) => `<w:lvlOverride w:ilvl="${i}"><w:startOverride w:val="${i === (n.level || 0) ? n.start || 1 : 1}"/></w:lvlOverride>`).join("")}</w:num>`)
         .join("");
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${NS}>${abs(1, false)}${abs(2, true)}${nums}</w:numbering>`;
   }

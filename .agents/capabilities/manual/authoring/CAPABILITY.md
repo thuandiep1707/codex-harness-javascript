@@ -34,7 +34,7 @@ Use exactly the templates in `references/page-templates.md`. Each chapter is one
 
 ## 3. Content conventions
 
-- **Language:** Vietnamese prose; keep English technical terms verbatim. On first use in a chapter, explain the term once: "functional slice (lát cắt chức năng)". Every such term must exist in the glossary.
+- **Language:** Vietnamese prose; keep English technical terms verbatim. On first use in a chapter, explain the term once: "functional slice (lát cắt chức năng)". Every such term must exist in the glossary. Exception, chosen per manual in the outline (`terms: glossary-only`), typically for non-developer readers such as BA: keep the English term everywhere with no inline translation or Vietnamese substitute, and explain every such term only in a final glossary chapter (`Bảng chú thích thuật ngữ`), the last chapter of the manual.
 - **Voice:** short sentences; imperative for steps ("Mở…", "Chạy…"); address the reader as "bạn". No marketing adjectives.
 - **Formatting:** commands, file names, paths, config keys, and literal values in `backticks`. Agent roles capitalized: Main, Brain, Scrum Master. UI labels in **bold** exactly as shown on screen.
 - **Steps:** numbered list; one action per step; the expected result follows the step as a separate sentence starting "Kết quả:".
