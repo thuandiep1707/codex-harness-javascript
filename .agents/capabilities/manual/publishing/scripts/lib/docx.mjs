@@ -130,8 +130,19 @@ export class DocxBuilder {
   }
 
   // ---------- tables ----------
+  /** Width and indent for a block table; this.indent (twips) is set while rendering blocks nested in a list item. */
+  blockBox() {
+    const ind = this.indent || 0;
+    return { total: Math.round(this.contentWidthCm * CM) - ind, tblInd: ind ? `<w:tblInd w:w="${ind}" w:type="dxa"/>` : "" };
+  }
+
+  /** Paragraph indent option for top-level paragraphs of a nested block. */
+  indentOpt() {
+    return this.indent ? { ind: `w:left="${this.indent}"` } : {};
+  }
+
   table(rows, { widths, header = true, headerFill, headerColor, borders = true, cellMargin = 100 } = {}) {
-    const total = Math.round(this.contentWidthCm * CM);
+    const { total, tblInd } = this.blockBox();
     const cols = rows[0].length;
     const w = widths || Array(cols).fill(1);
     const sum = w.reduce((a, b) => a + b, 0);
@@ -140,7 +151,7 @@ export class DocxBuilder {
     const bord = borders
       ? `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((s) => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="${hex(b)}"/>`).join("")}</w:tblBorders>`
       : "";
-    let xml = `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/>${bord}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="${cellMargin}" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="${cellMargin}" w:type="dxa"/></w:tblCellMar></w:tblPr>`;
+    let xml = `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/>${tblInd}${bord}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="${cellMargin}" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="${cellMargin}" w:type="dxa"/></w:tblCellMar></w:tblPr>`;
     xml += `<w:tblGrid>${tw.map((x) => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>`;
     rows.forEach((row, ri) => {
       const isHead = header && ri === 0;
@@ -159,10 +170,10 @@ export class DocxBuilder {
   }
 
   boxed(paragraphs, { fill, leftColor, leftSize = 24 }) {
-    const total = Math.round(this.contentWidthCm * CM);
+    const { total, tblInd } = this.blockBox();
     const left = leftColor ? `<w:left w:val="single" w:sz="${leftSize}" w:space="0" w:color="${hex(leftColor)}"/>` : "";
     return (
-      `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblBorders>${left}</w:tblBorders><w:tblLayout w:type="fixed"/>` +
+      `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/>${tblInd}<w:tblBorders>${left}</w:tblBorders><w:tblLayout w:type="fixed"/>` +
       `<w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="200" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="200" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
       `<w:tblGrid><w:gridCol w:w="${total}"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="${total}" w:type="dxa"/>` +
       `<w:shd w:val="clear" w:color="auto" w:fill="${hex(fill)}"/></w:tcPr>${paragraphs.join("")}</w:tc></w:tr></w:tbl>` +
@@ -224,9 +235,17 @@ export class DocxBuilder {
             const key = `${it.level}:${it.ordered}`;
             if (!numIds[key]) numIds[key] = it.ordered ? this.newList(true) : 1;
             out.push(this.p(this.inline(it.text), { style: "ListParagraph", numId: numIds[key], ilvl: it.level }));
-            for (const para of it.paras) {
-              const ind = 720 + it.level * 360;
-              out.push(this.p(this.inline(para), { style: "ListContinue", ind: `w:left="${ind}"` }));
+            const ind = 720 + it.level * 360;
+            for (const child of it.children) {
+              if (child.type === "listpara" || child.type === "paragraph") {
+                out.push(this.p(this.inline(child.text), { style: "ListContinue", ind: `w:left="${ind}"` }));
+                continue;
+              }
+              // Nested block (table, frame, callout, figure): render it indented under the item.
+              const saved = this.indent;
+              this.indent = ind;
+              out.push(...this.renderBlocks([child], ctx));
+              this.indent = saved;
             }
           }
           break;
@@ -234,7 +253,7 @@ export class DocxBuilder {
         case "table": {
           if (b.caption) {
             ctx.table += 1;
-            out.push(this.p(this.run(`Bảng ${ctx.chapter}.${ctx.table}: `) + this.inline(b.caption), { style: "TableCaption", keepNext: true }));
+            out.push(this.p(this.run(`Bảng ${ctx.chapter}.${ctx.table}: `) + this.inline(b.caption), { style: "TableCaption", keepNext: true, ...this.indentOpt() }));
           }
           const isCompare = b.header.length === 2 && /^codex$/i.test(b.header[0]) && /^claude code$/i.test(b.header[1]);
           const widths = isCompare ? [1, 1] : this.colWidths([b.header, ...b.rows]);
@@ -253,17 +272,20 @@ export class DocxBuilder {
           if (!fs.existsSync(file)) { ctx.errors.push(`Missing image: ${b.src} (chapter ${ctx.chapter})`); break; }
           const img = this.addImage(fs.readFileSync(file), b.alt || path.basename(file));
           const pxCm = img.width / 90; // ~ 2x density screenshots fill the width
-          const width = Math.min(this.contentWidthCm, Math.max(4, pxCm));
+          const width = Math.min(this.contentWidthCm - (this.indent || 0) / CM, Math.max(4, pxCm));
           ctx.figure += 1;
           ctx.figureCaptions?.push(`Hình ${ctx.chapter}.${ctx.figure}: ${b.caption.replace(/[`*_]/g, "")}`);
-          out.push(this.p(this.drawing(img, width), { style: "Figure", keepNext: true }));
-          out.push(this.p(this.run(`Hình ${ctx.chapter}.${ctx.figure}: `) + this.inline(b.caption), { style: "FigureCaption" }));
+          out.push(this.p(this.drawing(img, width), { style: "Figure", keepNext: true, ...this.indentOpt() }));
+          out.push(this.p(this.run(`Hình ${ctx.chapter}.${ctx.figure}: `) + this.inline(b.caption), { style: "FigureCaption", ...this.indentOpt() }));
           if (!b.alt) ctx.errors.push(`Image without alt text: ${b.src}`);
           break;
         }
         case "callout": {
           const c = this.brand.callouts[b.kind] || { label: "", border: this.brand.colors.border, fill: this.brand.colors.codeBg };
+          const outer = this.indent;
+          this.indent = 0; // blocks inside the box are laid out relative to the box
           const inner = this.renderBlocks(b.blocks, ctx);
+          this.indent = outer;
           const label = c.label ? this.p(this.run(c.label.toUpperCase(), { bold: true, color: c.border, size: this.brand.sizes.caption + 0.5 }), { style: "CalloutText", keepNext: true }) : "";
           out.push(this.boxed([label, ...inner.map((x) => x.replace(/w:val="BodyText"/g, 'w:val="CalloutText"'))], { fill: c.fill, leftColor: c.border }));
           break;

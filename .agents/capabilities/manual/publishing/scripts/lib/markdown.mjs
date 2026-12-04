@@ -2,6 +2,8 @@
 // Blocks: front matter, headings (#..###), paragraphs, lists (nested, with continuation
 // paragraphs), fenced code, tables (with "Bảng:" caption), standalone images (figures),
 // GitHub alerts (> [!NOTE] ...), plain blockquotes, <!-- pagebreak -->.
+// A list item may contain indented blocks (fences, tables, alerts, figures); they render inside the item.
+// HTML comments (placeholders such as <!-- shot S06-1 -->) are dropped wherever they appear, outside fences.
 
 export function parseFrontMatter(src) {
   const m = src.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
@@ -21,8 +23,29 @@ const TABLE_SEP = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const splitRow = (line) =>
   line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
 
+/** Remove HTML comments outside fenced code; keep <!-- pagebreak -->. Lines left empty by a removal are dropped. */
+export function stripComments(body) {
+  const MARK = "\u0000";
+  const parts = body.replace(/\r\n/g, "\n").split(/(^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$)/m);
+  return parts
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part; // fenced code
+      const marked = part.replace(/<!--(?!\s*pagebreak\s*-->)[\s\S]*?-->/g, MARK);
+      if (!marked.includes(MARK)) return part;
+      return marked
+        .split("\n")
+        .filter((l) => !(l.includes(MARK) && l.replaceAll(MARK, "").trim() === ""))
+        .map((l) => l.replaceAll(MARK, "").replace(/[ \t]+$/, ""))
+        .join("\n");
+    })
+    .join("");
+}
+
+const NESTED_BLOCK = /^(```|>|\||!\[|(?:Bảng|Table):)/;
+const indentOf = (l) => l.match(/^\s*/)[0].replace(/\t/g, "    ").length;
+
 export function parseBlocks(body) {
-  const lines = body.replace(/\r\n/g, "\n").split("\n");
+  const lines = stripComments(body).split("\n");
   const blocks = [];
   let i = 0;
   let pendingTableCaption = null;
@@ -87,14 +110,35 @@ export function parseBlocks(body) {
       while (i < lines.length) {
         const l = lines[i];
         const m = l.match(LIST_ITEM);
+        const last = items[items.length - 1];
         if (m) {
-          items.push({ indent: m[1].replace(/\t/g, "    ").length, ordered: /\d/.test(m[2]), text: m[3], paras: [] });
+          items.push({ indent: m[1].replace(/\t/g, "    ").length, ordered: /\d/.test(m[2]), text: m[3], children: [] });
           i += 1;
-        } else if (!isBlank(l) && /^\s{2,}\S/.test(l) && items.length) {
+        } else if (!isBlank(l) && /^\s{2,}\S/.test(l) && last && NESTED_BLOCK.test(l.trim())) {
+          // Indented block inside the item: collect it, dedent, parse recursively.
+          const ind = indentOf(l);
+          const sub = [];
+          let inFence = false;
+          while (i < lines.length) {
+            const s = lines[i];
+            if (/^\s*```/.test(s)) inFence = !inFence;
+            else if (!inFence) {
+              if (isBlank(s)) {
+                const next = lines.slice(i + 1).find((x) => !isBlank(x));
+                if (next === undefined || indentOf(next) < ind || (LIST_ITEM.test(next) && indentOf(next) <= last.indent)) break;
+              } else if (indentOf(s) < ind) break;
+            }
+            sub.push(s.replace(new RegExp(`^[ \\t]{0,${ind}}`), ""));
+            i += 1;
+          }
+          last.children.push(...parseBlocks(sub.join("\n")));
+        } else if (!isBlank(l) && /^\s{2,}\S/.test(l) && last) {
           const t = l.trim();
-          const last = items[items.length - 1];
-          if (last.paras.length || isBlank(lines[i - 1]) || /^(Kết quả|Result):/.test(t)) last.paras.push(t);
-          else last.text += ` ${t}`;
+          const prev = last.children[last.children.length - 1];
+          if (last.children.length || isBlank(lines[i - 1]) || /^(Kết quả|Result):/.test(t)) {
+            if (prev?.type === "listpara" && !isBlank(lines[i - 1]) && !/^(Kết quả|Result):/.test(t)) prev.text += ` ${t}`;
+            else last.children.push({ type: "listpara", text: t });
+          } else last.text += ` ${t}`;
           i += 1;
         } else if (isBlank(l) && (LIST_ITEM.test(lines[i + 1] || "") || /^\s{2,}\S/.test(lines[i + 1] || ""))) {
           i += 1;
