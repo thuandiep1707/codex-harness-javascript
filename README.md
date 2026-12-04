@@ -7,7 +7,7 @@
 
 A workflow-driven multi-agent harness for OpenAI Codex that turns product docs and current source into Jira-backed planning, implementation, developer self-verification, pause/resume handoff, execution-resource cleanup, and final acceptance.
 
-**Public workflows:** `$frontend-delivery` · `$frontend-planning` · `$docs-development-ready`
+**Public workflows:** `$frontend-delivery` · `$frontend-planning` · `$docs-development-ready` · `$user-manual`
 
 > This repository is a declarative control plane, not a standalone agent runtime. Codex provides the execution environment; this repository provides workflows, agent behavior, rules, protocols, lifecycle controls, and progressively loaded capability knowledge.
 
@@ -177,6 +177,7 @@ Only packages under `.agents/skills/` are user-facing workflow entry points.
 | `$frontend-delivery` | Run frontend work end-to-end from authoritative docs/source through Jira planning, specialist execution, testing, cleanup, final acceptance, and Jira finalization. |
 | `$frontend-planning` | Analyze the requested frontend scope, create or reconcile a Jira work graph from semantic functional slices/execution units mapped to the current project schema, and stop before implementation. |
 | `$docs-development-ready` | Create or complete the coordinated Product / Feature Requirement, Functional Specification, and UI / UX Specification package, then finalize it after approval. |
+| `$user-manual` | Create or update a branded end-user manual: Markdown chapters in the project source and/or `.docx`/`.pdf` published to a path you enter (never inside a repository), with page templates, redacted screenshots, and a review gate. |
 
 Everything else is internal capability knowledge and should not appear in the `$` picker.
 
@@ -407,12 +408,18 @@ codex-harness-javascript/
 │   ├── scrum-master/
 │   ├── specialists/
 │   ├── rules/
+│   ├── document/
+│   ├── manual/
 │   ├── skills/                 # PUBLIC workflows only
 │   │   ├── frontend-delivery/
-│   │   └── frontend-planning/
+│   │   ├── frontend-planning/
+│   │   ├── docs-development-ready/
+│   │   └── user-manual/
 │   └── capabilities/           # INTERNAL knowledge
 │       ├── common/
-│       └── frontend/
+│       ├── document/
+│       ├── frontend/
+│       └── manual/
 ├── .protocols/
 ├── .codex/
 └── .docs/                       # harness architecture / maintenance docs

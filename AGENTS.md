@@ -22,6 +22,7 @@ Current frontend workflows:
 - `$frontend-delivery`: run frontend work continuously from the smallest valid entry through analysis, Jira planning, specialist execution, testing, runtime cleanup, child-agent cleanup, and final acceptance.
 - `$frontend-planning`: analyze and create/reconcile the Jira work graph, then stop before specialist execution.
 - `$docs-development-ready`: create or complete the coordinated Product / Feature Requirement, Functional Specification, and UI / UX Specification package, review it as one unit, then finalize only after user approval.
+- `$user-manual`: create or update a branded end-user manual (Markdown in the working project source and/or `.docx`/`.pdf` at a user-entered path outside every repository), with page templates, captured and redacted visuals, and a review gate; finalize only after user approval. Executed by the `manual` child; Jira, Brain, and Scrum Master are not used. A manual about this harness itself reads the control repository but never writes into it: its Markdown sources stay in a temporary cache outside every repository.
 
 Reusable agent knowledge lives under `.agents/capabilities/` and is private to the owning agent. Internal capabilities must not be exposed as user-facing `$` commands and must not be loaded globally.
 
@@ -552,6 +553,8 @@ One child agent = one configured role. Never execute another role.
 | `coding` | `.agents/specialists/coding/` | Bounded production implementation using routed internal capabilities |
 | `testing-logic` | `.agents/specialists/testing-logic/` | Transient non-browser self-tests for the owning Coding work item |
 | `testing-ui` | `.agents/specialists/testing-ui/` | Aggregated transient real-browser end-to-end gate for one functional slice, covering UI targets from one-or-more Coding work items |
+| `document` | `.agents/document/` | `$docs-development-ready` documentation package |
+| `manual` | `.agents/manual/` | `$user-manual` end-user manual: outline, chapters, visuals, docx/pdf publishing |
 
 Main is the Orchestrator and is not represented by a child-agent module.
 
@@ -599,6 +602,8 @@ Use templates under `.protocols/`:
 - `implementation-report.yaml`
 - `test-report.yaml`
 - `acceptance-report.yaml`
+- `manual-package.yaml`
+- `manual-shot-list.yaml`
 
 These are transient communication contracts, not product-repository runtime files. Persist only compact durable Jira context/evidence needed for resume and human control.
 

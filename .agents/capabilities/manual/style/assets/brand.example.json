@@ -1,0 +1,51 @@
+{
+  "$comment": "Brand profile for the Codex Harness for JavaScript manual. Colors sampled from the original logo (top #9F45D2, middle #7476F1, stem #2CD4E0). Contrast ratios are against white unless noted.",
+  "name": "Codex Harness for JavaScript",
+  "logo": "assets/brand/logo.png",
+  "colors": {
+    "primary": "#7476F1",
+    "primaryStrong": "#4F46E5",
+    "violet": "#9F45D2",
+    "cyan": "#2CD4E0",
+    "text": "#1F2937",
+    "muted": "#6B7280",
+    "border": "#E5E7EB",
+    "codeBg": "#F3F4F6",
+    "codeText": "#111827",
+    "tableHeaderBg": "#EEF0FE",
+    "coverBg": "#0B1026",
+    "coverText": "#FFFFFF"
+  },
+  "gradient": ["#9F45D2", "#7476F1", "#2CD4E0"],
+  "roles": {
+    "workflow": "#1D4ED8",
+    "brain": "#7E22CE",
+    "main": "#C2410C",
+    "specialist": "#0E7490",
+    "capability": "#047857",
+    "jira": "#0052CC"
+  },
+  "callouts": {
+    "note": { "label": "Ghi chú", "border": "#1D4ED8", "fill": "#EFF6FF" },
+    "tip": { "label": "Mẹo", "border": "#047857", "fill": "#ECFDF5" },
+    "warning": { "label": "Lưu ý", "border": "#B45309", "fill": "#FFFBEB" },
+    "caution": { "label": "Cảnh báo", "border": "#B91C1C", "fill": "#FEF2F2" }
+  },
+  "fonts": {
+    "heading": "Times New Roman",
+    "body": "Times New Roman",
+    "mono": "Courier New",
+    "fallback": { "heading": "Times New Roman", "body": "Times New Roman", "mono": "Courier New" }
+  },
+  "sizes": {
+    "title": 32,
+    "h1": 22,
+    "h2": 16,
+    "h3": 13,
+    "body": 12,
+    "code": 10,
+    "caption": 10,
+    "lineSpacing": 1.3
+  },
+  "page": { "size": "A4", "marginCm": 2.5 }
+}
