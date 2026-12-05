@@ -13,10 +13,10 @@ Scrum Master `planning` and `replan` dispatches must use the operation-specific 
 
 1. Main resolves the working product repository, execution intent `plan-only`, and current Jira-backed lifecycle entry.
 2. Main dispatches Brain for requirement analysis, authority readiness, and lightweight project-stack discovery when `NEW` or `REPLAN` requires it.
-3. Capture Brain result, close/verify Brain, and continue only when `analysis-status: ready` and `authority.status: ready`.
+3. Capture Brain result, retire Brain, and continue only when `analysis-status: ready` and `authority.status: ready`.
 4. Main dispatches Scrum Master with operation `planning` or `replan`, execution intent `plan-only`, and the approved analysis.
 5. Scrum Master discovers the current Jira project schema, resolves semantic work roles to actual Jira work types/fields/relationships, creates or reconciles the Jira work graph, and returns compact `jira-work-report`.
-6. Main closes/verifies Scrum Master and validates that the returned work graph is usable for later execution/resume.
+6. Main retires Scrum Master and validates that the returned work graph is usable for later execution/resume.
 7. Stop before Design, Test Plan, Coding, Testing Logic, or Testing UI execution.
 
 ## Planning rules

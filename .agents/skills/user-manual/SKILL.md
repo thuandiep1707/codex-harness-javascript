@@ -40,7 +40,7 @@ Main owns runtime transport and user interaction. Manual reasoning, authoring, c
 4. When the child returns `needs-clarification` or `outline-for-approval`, Main presents it to the user and relays the answer to the same child.
 5. When the child returns `needs-capture-assist`, Main shows the user the shot list items that need a human action (signing in, approving a permission prompt, typing in a terminal) and relays completion back to the child. Main never approves permission prompts or enters credentials on the user's behalf.
 6. When the child returns `ready-for-approval`, Main presents the built `.docx`/`.pdf` paths and the review summary without further changes.
-7. After explicit user approval, Main relays approval so the child finalizes. When the child returns `finalized` or `blocked`, Main captures the result and applies the normal child close/verification and runtime-resource cleanup lifecycle.
+7. After explicit user approval, Main relays approval so the child finalizes. When the child returns `finalized` or `blocked`, Main captures the result and applies the normal child retire lifecycle and runtime-resource cleanup lifecycle.
 
 Jira is not used by this workflow. Scrum Master and Brain are not dispatched.
 

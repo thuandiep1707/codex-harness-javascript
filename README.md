@@ -345,7 +345,7 @@ When the user expresses clear pause intent, the workflow coordinates runtime cle
 Main freezes new dispatch
 → collects available execution evidence
 → cleans specialist-owned runtime resources
-→ closes and verifies active specialist children
+→ interrupts running specialist children and confirms they stopped
 → Scrum Master persists confirmed RESULT/workflow-state/HANDOFF updates
 → Main verifies durable persistence
 → paused
@@ -362,11 +362,11 @@ A returned agent report is not the end of the execution lifecycle.
 ```text
 spawn child
 → execute
+→ child finished (turn ended; concurrency slot freed)
 → capture result
 → clean owned runtime resources
-→ close child
-→ verify child closed
-→ release slot / continue
+→ retire child (close only if the runtime supports it)
+→ continue
 ```
 
 Ownership is explicit:
