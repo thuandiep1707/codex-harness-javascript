@@ -4,12 +4,13 @@
 [![License](https://img.shields.io/github/license/thuandiep1707/codex-harness-javascript)](LICENSE)
 [![GitHub Template](https://img.shields.io/badge/GitHub-Template-181717?logo=github)](https://github.com/thuandiep1707/codex-harness-javascript/generate)
 [![JavaScript](https://img.shields.io/badge/JavaScript-Harness-F7DF1E?logo=javascript&logoColor=000)](https://github.com/thuandiep1707/codex-harness-javascript)
+[![Claude Code](https://img.shields.io/badge/also%20runs%20on-Claude%20Code-D97757?logo=anthropic&logoColor=fff)](CLAUDE.md)
 
-A workflow-driven multi-agent harness for OpenAI Codex that turns product docs and current source into Jira-backed planning, implementation, developer self-verification, pause/resume handoff, execution-resource cleanup, and final acceptance.
+A workflow-driven multi-agent harness for OpenAI Codex and Claude Code that turns product docs and current source into Jira-backed planning, implementation, real-browser verification, pause/resume handoff, execution-resource cleanup, final acceptance, and a polished user manual for the people who use what you shipped.
 
 **Public workflows:** `$frontend-delivery` · `$frontend-planning` · `$docs-development-ready` · `$user-manual`
 
-> This repository is a declarative control plane, not a standalone agent runtime. Codex provides the execution environment; this repository provides workflows, agent behavior, rules, protocols, lifecycle controls, and progressively loaded capability knowledge.
+> This repository is a declarative control plane, not a standalone agent runtime. Codex or Claude Code provides the execution environment; this repository provides workflows, agent behavior, rules, protocols, lifecycle controls, and progressively loaded capability knowledge.
 
 ## Architecture Overview
 
@@ -49,6 +50,8 @@ This harness is built around five ideas:
 | **Explicit execution cleanup** | Main owns native child-agent lifecycle; specialists clean runtime resources they create, with Main-level fallback supervision. |
 | **Strict agent boundaries** | Main is the Orchestrator; Brain owns analysis/acceptance, Scrum Master owns Jira work management, and Specialists execute bounded work. |
 | **Acceptance beyond green tests** | Completion requires final acceptance against authoritative docs, Jira context, source changes, validation evidence, clean execution resources, and confirmed post-acceptance Jira finalization. |
+| **Codex or Claude Code** | One harness contract, two runtimes. The same workflows, roles, and rules run in Codex or in Claude Code. |
+| **From specs to end users** | The same harness writes the development-ready specs, delivers the code, and publishes a branded user manual as Markdown, Word, or PDF. |
 
 ## Quick Start
 
@@ -68,6 +71,8 @@ workspace/
 
 The control repo owns agent behavior. The product repo owns product docs and implementation source.
 
+**Using Claude Code?** Start Claude Code in the harness repo and add your product project as another working directory. `CLAUDE.md` loads the same contract, and every workflow is available as a slash command: `/frontend-delivery`, `/frontend-planning`, `/docs-development-ready`, `/user-manual`.
+
 ### 3. Provide the required external context
 
 For the bundled frontend workflows:
@@ -75,7 +80,8 @@ For the bundled frontend workflows:
 - make authoritative product documentation available at the project's resolved or established documentation location; `.docs/` remains the supported default convention;
 - make the current product source available in the same workspace;
 - connect Jira so the harness can persist planning, execution state, results, pause handoffs, and resume context;
-- connect optional design providers only when the requested work requires them.
+- connect optional design providers only when the requested work requires them;
+- install LibreOffice if you want `$user-manual` to export PDF.
 
 The harness does not store credentials or silently install external integrations.
 
@@ -102,7 +108,14 @@ $frontend-delivery
 Implement the recruitment scope from the approved product docs end-to-end.
 ```
 
-`$frontend-delivery` does **not** stop just because the Jira work graph was created. It continues through dependency-ready durable work, transient developer self-verification, reconciliation, runtime cleanup, child-agent closure, and final acceptance unless it reaches a real blocker, approval gate, or explicit pause.
+End-user manual:
+
+```text
+$user-manual
+Write a user manual for the admin portal, as Word and PDF.
+```
+
+`$frontend-delivery` does **not** stop just because the Jira work graph was created. It continues through dependency-ready durable work, real-browser verification, reconciliation, runtime cleanup, child-agent cleanup, and final acceptance unless it reaches a real blocker, approval gate, or explicit pause.
 
 ## Example
 
@@ -135,9 +148,7 @@ Coding source change
         ↓
 Test Plan (bounded relevant docs + actual diff)
         ↓
-none | logic | ui | both
-        ↓
-transient Testing Logic / Testing UI when selected
+Testing UI: real-browser end-to-end gate per functional slice
         ↓
 Main reconciliation
         ↓
@@ -159,7 +170,7 @@ collect execution evidence
     ↓
 clean owned runtime resources
     ↓
-close active child agents
+stop running child agents
     ↓
 reconcile Jira + persist [HANDOFF]
     ↓
@@ -393,14 +404,17 @@ Runtime-resource events and child/resource ledgers are transient control-plane e
 | `coding` | Bounded production implementation using only routed capabilities |
 | `testing-logic` | Transient unit/component/integration self-tests selected by Test Plan for the owning Coding work item |
 | `testing-ui` | Aggregated transient Playwright/real-browser end-to-end gate for one functional slice, covering UI targets from one-or-more Coding work items |
+| `document` | Create, review, and finalize the development-ready specification package for `$docs-development-ready` |
+| `manual` | Outline, write, illustrate, and publish the end-user manual for `$user-manual` |
 
-Specialists do not own Jira mutation. Design/Coding may read only the exact Jira keys allowlisted by their `issue-handoff`, but do not read product docs directly. Test Plan may read only the relevant document paths explicitly listed in its `verification-handoff` plus the bounded actual source diff/current source; Testing roles remain Jira-independent. Test Plan owns `none | logic | ui | both`; Main follows that route mechanically and Scrum Master is not involved in self-test routing.
+Specialists do not own Jira mutation. Design/Coding may read only the exact Jira keys allowlisted by their `issue-handoff`, but do not read product docs directly. Test Plan may read only the relevant document paths explicitly listed in its `verification-handoff` plus the bounded actual source diff/current source; Testing roles remain Jira-independent. Test Plan owns `none | logic | ui | both` (frontend delivery is configured UI-only by default); Main follows that route mechanically and Scrum Master is not involved in self-test routing.
 
 ## Repository Structure
 
 ```text
 codex-harness-javascript/
 ├── AGENTS.md
+├── CLAUDE.md                   # Claude Code adapter
 ├── README.md
 ├── LICENSE
 ├── .agents/
@@ -422,6 +436,7 @@ codex-harness-javascript/
 │       └── manual/
 ├── .protocols/
 ├── .codex/
+├── .claude/                    # Claude Code agents and workflow commands
 └── .docs/                       # harness architecture / maintenance docs
 ```
 
