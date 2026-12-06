@@ -39,12 +39,15 @@ The script enforces the workflow's output location policy: it refuses a missing 
 }
 ```
 
+- `chapters` entries: a file name (flat chapter `N.` / `N.M`); `{ "file": "x.md", "numbered": false, "label": "A" }` for an unnumbered opening or appendix (`label` prefixes its figure/table numbers); `{ "chapter": "intro.md", "sections": ["a.md", "b.md"] }` for a chapter made of several files — the opener's `#` becomes "Chương N — …" and its sub-headings stay unnumbered, each section file is `N.S`, its `##` `N.S.M` and its `###` `N.S.M.K`.
 - `repository` turns relative links to repository files into GitHub links; links to other chapters stay plain text.
 - `output.path` may be stored only when the user asked to reuse the same path; otherwise pass `--out` each time.
 
 ## What the build produces
 
-Cover (brand band, logo, title, version) → document info and change history → table of contents → chapters (each on a new page, numbered `N.` / `N.M`, chapter info line from front matter) → list of figures. Header shows the manual title; footer shows "Trang X / Y". Figures and tables are numbered per chapter.
+Cover (brand band, logo, title, version) → document info and change history → table of contents → list of figures ("Danh mục hình", on its own page directly after the table of contents; every entry is a link to its figure; only the label "Hình N.M:" is bold, the title is regular weight, entries are set smaller than body text with dot leaders to the page number) → chapters (each file on a new page, chapter info line from front matter). Header shows the manual title; footer shows "Trang X / Y".
+
+Numbering rule (formal Vietnamese technical documents): Arabic numerals only, progressive — `Chương 1`, `1.1`, `1.1.1`, at most four digits (`1.1.1.1`), the first digit is the chapter. Never mix Roman numerals or letters into chapter/section numbers, and never number a "part" separately from its chapters: a top-level group is a chapter. A level that is numbered needs at least two siblings (no lone `2.1.1` without `2.1.2`). Opening and appendices are unnumbered (appendices are lettered "Phụ lục A …"). Figures and tables are numbered per chapter ("Hình 1.4", "Bảng 2.1"); table of contents entries and list-of-figures entries are links.
 
 Supported Markdown: headings `#`–`###`, paragraphs, bold/italic/inline code/links, nested lists with "Kết quả:" continuation lines, fenced code, transcript frames (```` ```terminal ```` / ```` ```chat ```` with optional `title="…"`), tables with a `Bảng:` caption line, standalone images with title captions, GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!WARNING]`, `[!CAUTION]`), `<!-- pagebreak -->`. Tables, transcript frames, code fences, alerts and figures indented under a list item render inside that step. Every other HTML comment (for example `<!-- shot S06-1: … -->` placeholders) is dropped wherever it appears, except inside fenced code. Mermaid fences are not rendered; reference a rendered PNG instead. Headings, table captions and figures keep with the next block; a lead-in paragraph (ending with `:`, or a short first paragraph after a heading) that precedes a list, table, figure, fence or alert stays on the same page as that block.
 

@@ -131,14 +131,34 @@ const headings = [];
 const figureCaptions = [];
 const errors = [];
 const chaptersDir = path.resolve(configDir, manual.chaptersDir || "chapters");
-manual.chapters.forEach((file, i) => {
+// manual.chapters entries:
+//   "file.md"                                   flat chapter, numbered N. / N.M (classic)
+//   { "file": "x.md", "numbered": false, "label": "A" }   unnumbered (opening, appendix); label prefixes its figures/tables
+//   { "chapter": "intro.md", "sections": ["a.md", …] }  grouped chapter: "Chương N — …", sections N.1, N.1.1, N.1.1.1;
+//                                                          figures/tables numbered per chapter (Hình N.1 …)
+// Only Arabic numerals are used; numbered chapters count 1, 2, 3 … skipping unnumbered entries.
+const addFile = (file, place) => {
   const full = path.resolve(chaptersDir, file);
   if (!fs.existsSync(full)) { errors.push(`Missing chapter: ${file}`); return; }
-  const res = builder.addChapter(full, i + 1);
+  const res = builder.addChapter(full, place);
   headings.push(...res.headings);
   figureCaptions.push(...res.figureCaptions);
   errors.push(...res.errors);
-});
+};
+let chapterNo = 0;
+for (const entry of manual.chapters) {
+  if (typeof entry === "string") { chapterNo += 1; addFile(entry, { role: "classic", chapter: chapterNo, label: String(chapterNo) }); continue; }
+  if (entry.chapter) {
+    chapterNo += 1;
+    const count = { figure: 0, table: 0 };
+    addFile(entry.chapter, { role: "chapter", chapter: chapterNo, label: String(chapterNo), count });
+    (entry.sections || []).forEach((f, s) => addFile(f, { role: "section", chapter: chapterNo, section: s + 1, label: String(chapterNo), count }));
+    continue;
+  }
+  if (entry.file && entry.numbered === false) { addFile(entry.file, { role: "plain", label: entry.label }); continue; }
+  if (entry.file) { chapterNo += 1; addFile(entry.file, { role: "classic", chapter: chapterNo, label: String(chapterNo) }); continue; }
+  errors.push(`Unrecognised chapters entry: ${JSON.stringify(entry)}`);
+}
 if (errors.length) fail(`content errors:\n  ${errors.join("\n  ")}`);
 builder.finishToc(headings);
 builder.addListOfFigures(figureCaptions);

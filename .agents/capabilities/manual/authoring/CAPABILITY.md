@@ -26,6 +26,8 @@ Propose chapters in this default order and drop the ones the product does not ne
 | | Trạng thái và roadmap | status |
 | | Phụ lục: thuật ngữ, FAQ, lịch sử thay đổi | reference |
 
+When the manual is organised in a few large parts (for example by reader need), each part is a chapter ("Chương 1 — …") whose topics are numbered sections `1.1`, `1.2` (grouped `chapters` entry in `manual/publishing`); never "Phần I" with separately numbered chapters. Cross-references say "Chương 2", "mục 1.4".
+
 Return the outline with each chapter's template, the tasks/concepts it covers (by `manual_context` id), and the surfaces needing visuals. Do not write chapters before approval.
 
 ## 2. Page templates

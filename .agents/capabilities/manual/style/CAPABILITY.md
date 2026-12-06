@@ -46,7 +46,8 @@ When colors are sampled from a logo, record where each value came from in `$comm
 ## Page and components
 
 - Page: `page.size`, margins `page.marginCm` cm.
-- Order: cover → document info and change history → table of contents → chapters → list of figures → appendices.
+- Order: cover → document info and change history → table of contents → list of figures (directly under the table of contents, each entry linked to its figure; bold only the label "Hình N.M:", title in regular weight, entry text one size above caption size, smaller than body) → chapters → appendices.
+- Numbering: Arabic numerals only (`Chương 1`, `1.1`, `1.1.1`, max four levels); no Roman numerals or "Phần I" mixed with numbers; opening and appendices unnumbered (appendices lettered A, B, …). See `manual/publishing`.
 - Header: manual name (not on the cover). Footer: "Trang X / Y".
 - Callouts: one-cell box with a thick left border in the callout color and a light fill.
 - Comparison table (`| Codex | Claude Code |`): two equal columns, header in `tableHeaderBg`.

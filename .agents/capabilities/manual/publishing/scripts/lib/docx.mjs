@@ -20,6 +20,16 @@ const half = (pt) => Math.round(pt * 2); // half-points
 const CM = 567; // twips per cm
 const EMU_CM = 360000;
 
+// Markdown inline -> plain text for TOC / figure-list entries: drops code ticks and emphasis markers, keeps
+// underscores inside identifiers (node_repl, <YOUR_API_KEY>).
+function plainText(t) {
+  return String(t)
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/(^|[^\w*])\*([^*\s][^*]*)\*(?![\w*])/g, "$1$2")
+    .replace(/(^|[^\w])_([^_\s][^_]*)_(?!\w)/g, "$1$2");
+}
+
 export class DocxBuilder {
   constructor({ brand, brandDir, fonts, manual, warn }) {
     this.brand = brand;
@@ -124,6 +134,11 @@ export class DocxBuilder {
     );
   }
 
+  bookmarkNamed(name, content) {
+    const id = this.bookmarkId++;
+    return `<w:bookmarkStart w:id="${id}" w:name="${name}"/>${content}<w:bookmarkEnd w:id="${id}"/>`;
+  }
+
   bookmark(content) {
     const id = this.bookmarkId++;
     return `<w:bookmarkStart w:id="${id}" w:name="_Ref${id}"/>${content}<w:bookmarkEnd w:id="${id}"/>`;
@@ -189,21 +204,53 @@ export class DocxBuilder {
   }
 
   // ---------- chapters ----------
+  // Heading numbering by file role (ctx.role):
+  //   classic  — flat manifest: "#" = "N. Title" (Heading1), "##" = "N.M" (Heading2), "###" unnumbered.
+  //   chapter  — opener of a grouped chapter: "#" = "Chương N — Title" (Heading1); its "##"/"###" are unnumbered (Heading4, not in TOC).
+  //   section  — file inside a grouped chapter: "#" = "N.S" (Heading2), "##" = "N.S.M" (Heading3), "###" = "N.S.M.K" (Heading4).
+  //   plain    — unnumbered file (opening, appendix): "#" Heading1, "##" Heading2, "###" Heading4, no numbers.
+  renderHeading(b, ctx) {
+    const out = [];
+    const clean = plainText;
+    const head = (style, prefix, level, { pageBreak = false, meta = false } = {}) => {
+      if (level) ctx.headings?.push({ level, text: `${prefix}${clean(b.text)}` });
+      const text = (prefix ? this.run(prefix) : "") + this.inline(b.text);
+      out.push(this.p(pageBreak ? this.bookmark(text) : text, { style, pageBreakBefore: pageBreak }));
+      if (meta && ctx.metaLine) out.push(this.p(this.inline(ctx.metaLine), { style: "ChapterInfo" }));
+    };
+    const n = ctx.chapter;
+    if (ctx.role === "chapter") {
+      if (b.level === 1) head("Heading1", `Chương ${n} — `, 1, { pageBreak: true, meta: true });
+      else head("Heading4", "", 0);
+    } else if (ctx.role === "section") {
+      const s = ctx.section;
+      if (b.level === 1) { ctx.h2 = 0; head("Heading2", `${n}.${s} `, 2, { pageBreak: true, meta: true }); }
+      else if (b.level === 2) { ctx.h2 += 1; ctx.h3 = 0; head("Heading3", `${n}.${s}.${ctx.h2} `, 3); }
+      else { ctx.h3 += 1; head("Heading4", `${n}.${s}.${ctx.h2}.${ctx.h3} `, 0); }
+    } else if (ctx.role === "plain") {
+      if (b.level === 1) head("Heading1", "", 1, { pageBreak: true, meta: true });
+      else if (b.level === 2) head("Heading2", "", 2);
+      else head("Heading4", "", 0);
+    } else {
+      if (b.level === 1) { ctx.h2 = 0; head("Heading1", `${n}. `, 1, { pageBreak: true, meta: true }); }
+      else if (b.level === 2) { ctx.h2 += 1; head("Heading2", `${n}.${ctx.h2} `, 2); }
+      else head(b.level === 3 ? "Heading3" : "Heading4", "", 0);
+    }
+    return out;
+  }
+
+  // "Hình 3.2" / "Bảng A.1" / "Hình 4": numbered per chapter; counters are shared by all files of a grouped chapter.
+  captionNo(ctx, kind) {
+    ctx.count[kind] += 1;
+    return ctx.label ? `${ctx.label}.${ctx.count[kind]}` : `${ctx.count[kind]}`;
+  }
+
   renderBlocks(blocks, ctx) {
     const out = [];
     for (const [i, b] of blocks.entries()) {
       switch (b.type) {
         case "heading": {
-          if (b.level === 1) {
-            ctx.h2 = 0;
-            ctx.headings?.push({ level: 1, text: `${ctx.chapter}. ${b.text}` });
-            out.push(this.p(this.bookmark(this.run(`${ctx.chapter}. ${b.text}`)), { style: "Heading1", pageBreakBefore: true }));
-            if (ctx.metaLine) out.push(this.p(this.inline(ctx.metaLine), { style: "ChapterInfo" }));
-          } else if (b.level === 2) {
-            ctx.h2 += 1;
-            ctx.headings?.push({ level: 2, text: `${ctx.chapter}.${ctx.h2} ${b.text.replace(/[`*_]/g, "")}` });
-            out.push(this.p(this.run(`${ctx.chapter}.${ctx.h2} `) + this.inline(b.text), { style: "Heading2" }));
-          } else out.push(this.p(this.inline(b.text), { style: b.level === 3 ? "Heading3" : "Heading4" }));
+          out.push(...this.renderHeading(b, ctx));
           break;
         }
         case "paragraph": {
@@ -257,8 +304,7 @@ export class DocxBuilder {
         }
         case "table": {
           if (b.caption) {
-            ctx.table += 1;
-            out.push(this.p(this.run(`Bảng ${ctx.chapter}.${ctx.table}: `) + this.inline(b.caption), { style: "TableCaption", keepNext: true, ...this.indentOpt() }));
+            out.push(this.p(this.run(`Bảng ${this.captionNo(ctx, "table")}: `) + this.inline(b.caption), { style: "TableCaption", keepNext: true, ...this.indentOpt() }));
           }
           const isCompare = b.header.length === 2 && /^codex$/i.test(b.header[0]) && /^claude code$/i.test(b.header[1]);
           const widths = isCompare ? [1, 1] : this.colWidths([b.header, ...b.rows]);
@@ -278,10 +324,11 @@ export class DocxBuilder {
           const img = this.addImage(fs.readFileSync(file), b.alt || path.basename(file));
           const pxCm = img.width / 90; // ~ 2x density screenshots fill the width
           const width = Math.min(this.contentWidthCm - (this.indent || 0) / CM, Math.max(4, pxCm));
-          ctx.figure += 1;
-          ctx.figureCaptions?.push(`Hình ${ctx.chapter}.${ctx.figure}: ${b.caption.replace(/[`*_]/g, "")}`);
+          const no = this.captionNo(ctx, "figure");
+          const anchor = `_Fig${(this.figureSeq = (this.figureSeq || 0) + 1)}`;
+          ctx.figureCaptions?.push({ no, text: plainText(b.caption), anchor });
           out.push(this.p(this.drawing(img, width), { style: "Figure", keepNext: true, ...this.indentOpt() }));
-          out.push(this.p(this.run(`Hình ${ctx.chapter}.${ctx.figure}: `) + this.inline(b.caption), { style: "FigureCaption", ...this.indentOpt() }));
+          out.push(this.p(this.bookmarkNamed(anchor, this.run(`Hình ${no}: `) + this.inline(b.caption)), { style: "FigureCaption", ...this.indentOpt() }));
           if (!b.alt) ctx.errors.push(`Image without alt text: ${b.src}`);
           break;
         }
@@ -309,7 +356,9 @@ export class DocxBuilder {
     return len.map((l) => Math.sqrt(l));
   }
 
-  addChapter(file, index) {
+  // place: { role: "classic"|"chapter"|"section"|"plain", chapter: N, section: S, label: caption prefix, count: shared {figure, table} }
+  addChapter(file, place) {
+    if (typeof place === "number") place = { role: "classic", chapter: place, label: String(place) };
     const src = fs.readFileSync(file, "utf8");
     const { meta, body } = parseFrontMatter(src);
     const blocks = parseBlocks(body);
@@ -322,7 +371,7 @@ export class DocxBuilder {
       meta["applies-to"] && `Áp dụng: ${meta["applies-to"]}`,
       meta.updated && `Cập nhật: ${formatDate(meta.updated)}`,
     ].filter(Boolean).join("  ·  ");
-    const ctx = { chapter: index, h2: 0, figure: 0, table: 0, dir: path.dirname(file), metaLine, errors: [], headings: [], figureCaptions: [] };
+    const ctx = { role: place.role || "classic", chapter: place.chapter, section: place.section, label: place.label, count: place.count || { figure: 0, table: 0 }, h2: 0, h3: 0, dir: path.dirname(file), metaLine, errors: [], headings: [], figureCaptions: [] };
     this.body.push(...this.renderBlocks(blocks, ctx));
     return { meta, errors: ctx.errors, headings: ctx.headings, figureCaptions: ctx.figureCaptions };
   }
@@ -384,25 +433,37 @@ export class DocxBuilder {
   }
 
   finishToc(headings) {
-    const entries = headings.map((h) => this.p(this.run(h.text), { style: h.level === 1 ? "TOC1" : "TOC2" }));
-    const first = entries.length ? entries[0].replace("<w:p>", "<w:p>").replace(/(<w:pPr>.*?<\/w:pPr>)/, `$1${this.fieldBegin('TOC \\o "1-2" \\h \\z \\u')}`) : this.p(this.fieldBegin('TOC \\o "1-2" \\h \\z \\u'));
+    const depth = Math.max(2, ...headings.map((h) => h.level));
+    const instr = `TOC \\o "1-${depth}" \\h \\z \\u`;
+    const entries = headings.map((h) => this.p(this.run(h.text), { style: `TOC${h.level}` }));
+    const first = entries.length ? entries[0].replace(/(<w:pPr>.*?<\/w:pPr>)/, `$1${this.fieldBegin(instr)}`) : this.p(this.fieldBegin(instr));
     entries[0] = first;
     const last = entries.length - 1;
     entries[last] = entries[last].replace(/<\/w:p>$/, `<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`);
     this.body.splice(this.tocIndex, 0, ...entries);
+    this.tocEnd = this.tocIndex + entries.length;
   }
 
   fieldBegin(instr) {
     return `<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> ${esc(instr)} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>`;
   }
 
+  // List of figures right after the table of contents (call after finishToc). Static entries, not an index field, so only the
+  // label "Hình N.M" is bold: each entry is a hyperlink to a bookmark on its caption, with a PAGEREF page number that LibreOffice
+  // (macro refresh) and Word (updateFields) fill in. Entry text is smaller than body text (style TableofFigures).
   addListOfFigures(figures) {
     if (!figures.length) return;
-    this.body.push(this.p(this.run("Danh mục hình"), { style: "FrontHeading", pageBreakBefore: true }));
-    const entries = figures.map((f) => this.p(this.run(f), { style: "TableofFigures" }));
-    entries[0] = entries[0].replace(/(<w:pPr>.*?<\/w:pPr>)/, `$1${this.fieldBegin('TOC \\h \\z \\t "Figure Caption,1"')}`);
-    entries[entries.length - 1] = entries[entries.length - 1].replace(/<\/w:p>$/, `<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`);
-    this.body.push(...entries);
+    const entries = figures.map((f) =>
+      this.p(
+        `<w:hyperlink w:anchor="${f.anchor}" w:history="1">` +
+          this.run(`Hình ${f.no}: `, { bold: true }) + this.run(f.text) + "<w:r><w:tab/></w:r>" +
+          this.fieldBegin(`PAGEREF ${f.anchor} \\h`) + this.run("1") + `<w:r><w:fldChar w:fldCharType="end"/></w:r>` +
+          "</w:hyperlink>",
+        { style: "TableofFigures" },
+      ),
+    );
+    const at = this.tocEnd ?? this.body.length;
+    this.body.splice(at, 0, this.p(this.run("Danh mục hình"), { style: "FrontHeading", pageBreakBefore: true }), ...entries);
   }
 
   // ---------- package parts ----------
@@ -446,7 +507,8 @@ export class DocxBuilder {
       pstyle("FrontHeading2", "Front Heading 2", { ppr: '<w:spacing w:before="360" w:after="120"/>', rpr: `${f(fonts.heading)}<w:b/><w:color w:val="${hex(c.primaryStrong)}"/><w:sz w:val="${half(s.h3)}"/>` }) +
       pstyle("TOC1", "toc 1", { ppr: `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${Math.round(this.contentWidthCm * CM)}"/></w:tabs><w:spacing w:before="120" w:after="40"/>`, rpr: "<w:b/>" }) +
       pstyle("TOC2", "toc 2", { ppr: `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${Math.round(this.contentWidthCm * CM)}"/></w:tabs><w:spacing w:after="40"/><w:ind w:left="360"/>` }) +
-      pstyle("TableofFigures", "table of figures", { ppr: `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${Math.round(this.contentWidthCm * CM)}"/></w:tabs><w:spacing w:after="40"/>` }) +
+      pstyle("TOC3", "toc 3", { ppr: `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${Math.round(this.contentWidthCm * CM)}"/></w:tabs><w:spacing w:after="30"/><w:ind w:left="720"/>` }) +
+      pstyle("TableofFigures", "table of figures", { ppr: `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${Math.round(this.contentWidthCm * CM)}"/></w:tabs><w:spacing w:after="60" w:line="260" w:lineRule="auto"/><w:ind w:left="0"/>`, rpr: `<w:sz w:val="${half(s.caption + 1)}"/><w:szCs w:val="${half(s.caption + 1)}"/>` }) +
       pstyle("Header", "header", { ppr: `<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="4" w:color="${hex(c.border)}"/></w:pBdr><w:jc w:val="right"/><w:spacing w:after="0"/>`, rpr: `<w:color w:val="${hex(c.muted)}"/><w:sz w:val="${half(s.caption)}"/>` }) +
       pstyle("Footer", "footer", { ppr: '<w:jc w:val="center"/><w:spacing w:after="0"/>', rpr: `<w:color w:val="${hex(c.muted)}"/><w:sz w:val="${half(s.caption)}"/>` }) +
       `<w:style w:type="character" w:customStyle="1" w:styleId="InlineCode"><w:name w:val="Inline Code"/><w:rPr>${f(fonts.mono)}<w:color w:val="${hex(c.codeText)}"/><w:sz w:val="${half(s.code)}"/><w:shd w:val="clear" w:color="auto" w:fill="${hex(c.codeBg)}"/></w:rPr></w:style>` +
