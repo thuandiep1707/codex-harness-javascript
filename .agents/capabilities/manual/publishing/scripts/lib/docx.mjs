@@ -191,7 +191,7 @@ export class DocxBuilder {
   // ---------- chapters ----------
   renderBlocks(blocks, ctx) {
     const out = [];
-    for (const b of blocks) {
+    for (const [i, b] of blocks.entries()) {
       switch (b.type) {
         case "heading": {
           if (b.level === 1) {
@@ -206,9 +206,14 @@ export class DocxBuilder {
           } else out.push(this.p(this.inline(b.text), { style: b.level === 3 ? "Heading3" : "Heading4" }));
           break;
         }
-        case "paragraph":
-          out.push(this.p(this.inline(b.text), { style: "BodyText" }));
+        case "paragraph": {
+          // A lead-in (ends with ":" or short after a heading) stays on the page of the block it introduces.
+          const next = blocks[i + 1];
+          const leadIn = next && next.type !== "paragraph" && next.type !== "heading" &&
+            (/:[*_\s]*$/.test(b.text) || (blocks[i - 1]?.type === "heading" && b.text.length <= 160));
+          out.push(this.p(this.inline(b.text), { style: "BodyText", keepNext: !!leadIn }));
           break;
+        }
         case "pagebreak":
           out.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
           break;
