@@ -8,7 +8,7 @@
 
 | Harness concept (Codex) | Claude Code equivalent |
 | --- | --- |
-| Public workflow `$frontend-delivery` / `$frontend-planning` / `$docs-development-ready` | Skill `/frontend-delivery` / `/frontend-planning` / `/docs-development-ready` under `.claude/skills/`. Each is a thin wrapper that loads the canonical `.agents/skills/<name>/SKILL.md`. Treat a user's `$name` mention exactly like `/name`. |
+| Public workflow `$frontend-delivery` / `$frontend-planning` / `$docs-development-ready` / `$user-manual` | Skill `/frontend-delivery` / `/frontend-planning` / `/docs-development-ready` / `/user-manual` under `.claude/skills/`. Each is a thin wrapper that loads the canonical `.agents/skills/<name>/SKILL.md`. Treat a user's `$name` mention exactly like `/name`. |
 | `.codex/agents/<role>.toml` | Subagent type `<role>` under `.claude/agents/<role>.md`. Both point at the same `.agents/**/AGENT.md` + `manifest.yaml`; those module files stay authoritative. |
 | Main / Orchestrator | The primary Claude Code session. |
 | Native child spawn | `Agent` tool with `subagent_type: <role>`. Never use `subagent_type: "fork"`, `general-purpose`, `Explore`, or a user-visible session (`start_session`, `hand_off_to_session`) as a substitute for a harness role. |
@@ -33,6 +33,7 @@ Resulting dispatch defaults:
 | --- | --- | --- |
 | `brain` | `sonnet` | `high` |
 | `document` | `opus` | `high` |
+| `manual` | `sonnet` | `high` |
 | `design` | `sonnet` | `medium` |
 | `testing-logic` | `sonnet` | `low` |
 | `testing-ui` | `sonnet` | `high` |

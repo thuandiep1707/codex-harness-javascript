@@ -22,6 +22,7 @@ Current frontend workflows:
 - `$frontend-delivery`: run frontend work continuously from the smallest valid entry through analysis, Jira planning, specialist execution, testing, runtime cleanup, child-agent cleanup, and final acceptance.
 - `$frontend-planning`: analyze and create/reconcile the Jira work graph, then stop before specialist execution.
 - `$docs-development-ready`: create or complete the coordinated Product / Feature Requirement, Functional Specification, and UI / UX Specification package, review it as one unit, then finalize only after user approval.
+- `$user-manual`: create or update a branded end-user manual (Markdown in the working project source and/or `.docx`/`.pdf` at a user-entered path outside every repository), with page templates, captured and redacted visuals, and a review gate; finalize only after user approval. Executed by the `manual` child; Jira, Brain, and Scrum Master are not used. A manual about this harness itself reads the control repository but never writes into it: its Markdown sources stay in a temporary cache outside every repository.
 
 Reusable agent knowledge lives under `.agents/capabilities/` and is private to the owning agent. Internal capabilities must not be exposed as user-facing `$` commands and must not be loaded globally.
 
@@ -345,29 +346,59 @@ Context isolation controls what a child may read. Conversation isolation control
 
 ## Child-agent lifecycle
 
-Main owns every native child it successfully spawns until explicit close has been requested and closure is verified.
+Main owns every native child it successfully spawns until the child is **retired** (defined below).
 
-A returned report, completed wait, disconnected subchat, hidden panel, or completed Jira execution unit does not prove the child was disposed.
+A disconnected subchat, hidden panel, or completed Jira execution unit does not prove the child stopped working. A child's own completion report does prove that its turn ended, but not that the processes, watchers, or ports it started are gone; those follow the runtime resource lifecycle.
 
-Lifecycle contract:
+### Child states
 
-1. register each spawned child in transient Main state;
-2. capture its structured result and runtime-resource evidence;
-3. interrupt an active turn when required and supported;
-4. explicitly close the child;
-5. verify closure before releasing its slot or completing the stage;
-6. apply the same cleanup on completed, blocked, failed, timeout, interrupted, pause, cancel, and revision paths.
+| State | Meaning | Holds a concurrency slot? |
+| --- | --- | --- |
+| `running` | The child has an active turn (spawned, or continued with new input, and its turn has not ended). | Yes |
+| `finished` | Its turn ended: it returned its final result, or it was interrupted and the runtime confirmed the turn stopped. The thread may still exist and could be continued. | No |
+| `retired` | `finished`, its result is captured, its owned runtime resources are released, and Main has decided never to continue it. | No |
 
-Brain and Scrum Master are normally closed immediately after their bounded result is captured. Specialists are closed after result capture, required resource cleanup, and scope verification.
+Only `running` children count against concurrency. A `finished` or `retired` child never blocks a new dispatch, even if the runtime keeps its thread around.
 
-If an owned child cannot be closed or closure cannot be verified, return `runtime-cleanup-blocked`.
+### Runtime close capability
+
+Not every runtime can dispose of a child thread:
+
+- **Codex CLI and Codex app:** no operation closes or disposes of a child thread. A child stops when its turn ends and reports done. That stopped state is the end of the lifecycle there; nothing more is required or possible.
+- **A runtime that does expose a close/dispose operation:** call it when retiring the child and confirm it succeeded. A failed close is reported as a warning, not as a blocker, unless the child is still `running`.
+
+Never treat a missing close operation as a failed close, and never report `runtime-cleanup-blocked` only because a finished child's thread still exists.
+
+### Lifecycle contract
+
+1. register each spawned child in transient Main state as `running`;
+2. wait for its result; capture its structured result and runtime-resource evidence; mark it `finished`;
+3. interrupt an active turn when required and supported, and mark the child `finished` only when the runtime confirms the turn stopped;
+4. confirm the child's owned runtime resources are released (or handed over to Main);
+5. retire the child: stop sending it input, and call close only if the runtime offers one;
+6. apply the same steps on completed, blocked, failed, timeout, interrupted, pause, cancel, and revision paths.
+
+Brain and Scrum Master are normally retired immediately after their bounded result is captured. Specialists are retired after result capture, required resource cleanup, and scope verification. A role continued across turns (for example the Document Agent) stays `finished` between turns and becomes `running` again when Main sends it input.
+
+Return `runtime-cleanup-blocked` only when:
+
+- a child is still `running` after its result was expected and it cannot be interrupted, or the interrupt cannot be confirmed; or
+- a child's owned runtime resource (process tree, watcher, bound port) cannot be released or its release cannot be verified.
+
+### Concurrency limit
+
+The runtime limit (`.codex/config.toml` `[agents]`) is a limit on children running at the same time, not a budget of total spawns per session.
+
+- Main counts only `running` children when deciding whether it can dispatch more work.
+- Main never concludes that capacity is exhausted from its own count of finished, unclosed children.
+- If the runtime itself refuses a spawn because of a thread limit, Main may continue an existing `finished` child of the same role and profile with a compact new handoff instead (subject to the context-budget rule below and the one-active-child-per-dispatch-identity rule), or wait for a `running` child to finish and retry. If neither is possible, report the runtime's refusal to the user as `runtime-capacity-exhausted`, with the runtime's own error message. This is not `runtime-cleanup-blocked`.
 
 ### Context budget for a reused child
 
 Continuing the same child keeps its knowledge of the code, but every continuation re-reads its whole context. A Coding child reused for many follow-ups in one session grew past 400k tokens, so one-line changes were paying for all of it.
 
 - Main tracks each reused child's reported context size.
-- When a Coding child's context exceeds about 150k tokens, Main closes it after its current result and sends the next request to a fresh Coding child.
+- When a Coding child's context exceeds about 150k tokens, Main retires it after its current result and sends the next request to a fresh Coding child.
 - The fresh child gets a compact handoff written by Main: the files and modules involved, the contracts and decisions still in force (including any confirmed example table), what was just changed, and the exact new request. It does not get the old child's transcript.
 - Rotate at a request boundary, never in the middle of an unfinished change. A follow-up that only corrects the change the child just made may still go to the same child.
 - The same limit applies to any other role that is continued across turns (for example the Document Agent); prefer rotation at a natural stage boundary.
@@ -409,13 +440,13 @@ The runtime resource ledger is transient. Do not persist it as a product-reposit
 For `new`:
 
 1. Main dispatches Brain for bounded requirement analysis, authority readiness, and project-stack discovery.
-2. Main captures Brain `analysis-package`, closes/verifies Brain, and continues only when analysis and authority are ready.
+2. Main captures Brain `analysis-package`, retires Brain, and continues only when analysis and authority are ready.
 3. Main dispatches Scrum Master `planning` with the approved analysis and execution intent `deliver`.
 4. Scrum Master discovers the current Jira project schema, creates/reconciles the semantic work graph, performs authorized Jira mutations, and returns compact `jira-work-report`.
-5. Main closes/verifies Scrum Master and routes the smallest valid internal capabilities for dependency-ready execution units.
+5. Main retires Scrum Master and routes the smallest valid internal capabilities for dependency-ready execution units.
 6. Before dispatching a Coding work item, Main uses Scrum Master `progress-sync` when needed to move that same Jira work item from its project-valid todo/open state into the resolved active/in-progress state.
 7. Main dispatches dependency-ready specialists, respecting runtime capacity and write-scope leases.
-8. For each returned durable-work specialist result, Main verifies assigned scope, context-version, protocol/evidence validity, source diff, runtime cleanup, and child closure.
+8. For each returned durable-work specialist result, Main verifies assigned scope, context-version, protocol/evidence validity, source diff, runtime cleanup, and that the child is no longer running.
 9. Each accepted Coding result triggers exactly one Test Plan cycle. Main composes a bounded `verification-handoff` from the relevant docs, source diff/current source, and implementation report.
 10. Test Plan returns a route within the configured verification profile: `ui` under the current UI-only profile. Only under a different user-authorized profile may it select `none|logic|ui|both`; if Logic is selected there, Main dispatches exactly one Testing Logic child for that Coding work item.
 11. Under a profile permitting Logic, a Logic production defect returns as `test-report`; Main sends the confirmed evidence to Scrum Master `progress-sync`, which records `[REVISION]` on the same Coding work item and keeps/returns it to active/in-progress. Main then redispatches Coding, and only the next accepted Coding result starts a new Test Plan cycle. UI-only delivery skips this Logic step.
@@ -450,7 +481,7 @@ Interrupt continuous delivery only for real authority/capability gates such as m
 2. Continue only when analysis and authority are ready.
 3. Main dispatches Scrum Master `planning` or `replan` with execution intent `plan-only`.
 4. Scrum Master discovers the current Jira schema, creates/reconciles the Jira work graph, and returns compact `jira-work-report`.
-5. Main closes/verifies Scrum Master.
+5. Main retires Scrum Master.
 6. Stop before Design, Test Plan, Coding, Testing Logic, or Testing UI execution.
 
 ## Resume context
@@ -471,11 +502,11 @@ Do not read the entire Jira project, sprint, comment history, or unrelated work 
 For explicit pause while Jira-backed work is active:
 
 1. Main stops new specialist dispatch immediately.
-2. Main collects available specialist evidence and cleans/closes active execution where safely possible.
+2. Main collects available specialist evidence and cleans up and interrupts running execution where safely possible.
 3. Main determines the proven durable continuation state without inventing progress.
 4. Main dispatches Scrum Master `pause` with confirmed results/status corrections plus the transient pause checkpoint.
 5. Scrum Master persists required durable `[RESULT]`/workflow-state/`[HANDOFF]` updates and returns `jira-work-report`.
-6. Main closes/verifies Scrum Master.
+6. Main retires Scrum Master.
 7. Report `paused` only after durable Jira handoff persistence and runtime/child cleanup are confirmed.
 
 If durable Jira persistence fails, return `pause-blocked`. If runtime or child cleanup remains unresolved, return `runtime-cleanup-blocked`.
@@ -552,6 +583,8 @@ One child agent = one configured role. Never execute another role.
 | `coding` | `.agents/specialists/coding/` | Bounded production implementation using routed internal capabilities |
 | `testing-logic` | `.agents/specialists/testing-logic/` | Transient non-browser self-tests for the owning Coding work item |
 | `testing-ui` | `.agents/specialists/testing-ui/` | Aggregated transient real-browser end-to-end gate for one functional slice, covering UI targets from one-or-more Coding work items |
+| `document` | `.agents/document/` | `$docs-development-ready` documentation package |
+| `manual` | `.agents/manual/` | `$user-manual` end-user manual: outline, chapters, visuals, docx/pdf publishing |
 
 Main is the Orchestrator and is not represented by a child-agent module.
 
@@ -599,6 +632,8 @@ Use templates under `.protocols/`:
 - `implementation-report.yaml`
 - `test-report.yaml`
 - `acceptance-report.yaml`
+- `manual-package.yaml`
+- `manual-shot-list.yaml`
 
 These are transient communication contracts, not product-repository runtime files. Persist only compact durable Jira context/evidence needed for resume and human control.
 

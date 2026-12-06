@@ -1,0 +1,21 @@
+kind: manual-shot-list
+manual: ""                   # manual.json path
+demo-environment:            # names only, never secrets
+  product-repo: ""
+  jira-project: ""
+  accounts: []
+shots:
+  - id: "01-03"              # <chapter NN>-<shot NN>
+    chapter: "01-overview.md"
+    step: ""                 # step number or section the image illustrates
+    surface: ""              # surface id from manual_context
+    method: "<transcript-frame|browser|desktop|step-sequence|diagram>"
+    actor: "<agent|user-assist>"
+    instruction: ""          # exact action to reach the state to capture
+    viewport: "1440x900"
+    annotate: []             # [{kind: box|badge, target: "", number: 1}]
+    redact: []               # what must be hidden
+    output: "assets/01-overview/03-example.png"
+    alt: ""
+    caption: ""
+    status: "<planned|captured|processed|approved>"

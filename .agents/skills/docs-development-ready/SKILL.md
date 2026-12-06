@@ -27,7 +27,7 @@ Main owns runtime transport and user interaction. Documentation reasoning and au
 4. If the child returns `needs-clarification`, Main asks the consolidated questions, then sends the user's answers back to the same child.
 5. If the child returns `ready-for-approval` after review passes with no blocking clarification remaining, Main presents the reviewed package to the user without mutating target documents.
 6. After explicit user approval, Main relays that approval to the same child so it can finalize only the approved documentation changes.
-7. When the child returns `finalized` or `blocked`, Main captures the result and applies the normal child-agent close/verification lifecycle.
+7. When the child returns `finalized` or `blocked`, Main captures the result and applies the normal child-agent retire lifecycle.
 
 ## Internal capabilities
 

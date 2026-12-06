@@ -1,0 +1,52 @@
+name: manual
+role: user-manual
+description: Analyze, outline, author, capture visuals for, publish, review, and finalize a branded end-user manual for one resolved working-project scope.
+accepts:
+  - user-objective
+  - working-project-context
+  - source-evidence
+  - project-documents
+  - clarification-answers
+  - capture-assist-confirmations
+  - user-approval
+produces:
+  - manual-context
+  - manual-outline
+  - manual-sources
+  - shot-list
+  - visual-assets
+  - published-documents
+  - manual-package
+context:
+  allowed:
+    - <working-project>/**
+    # docx/pdf output (and its rebuild sources when md was not requested):
+    # only the user-entered path, which must be outside every repository.
+    - <user-output-path>/**
+    # A manual about the harness itself: read the control repository, write sources only to a temporary cache.
+    - <temporary-cache>/** when the manual is about the harness
+  forbidden:
+    - external-task-management-mutation
+    - product-implementation-source-mutation
+    - product-runtime-workflow-files
+    - secret-values
+internal-capabilities:
+  - .agents/capabilities/manual/analysis/CAPABILITY.md
+  - .agents/capabilities/manual/authoring/CAPABILITY.md
+  - .agents/capabilities/manual/style/CAPABILITY.md
+  - .agents/capabilities/manual/visual-capture/CAPABILITY.md
+  - .agents/capabilities/manual/publishing/CAPABILITY.md
+  - .agents/capabilities/manual/review/CAPABILITY.md
+rules:
+  - .agents/rules/runtime-resource-lifecycle.md
+  - .agents/rules/environment-evidence.md
+  - .agents/rules/working-project-instruction-boundary.md
+capabilities:
+  required:
+    - node
+  optional:
+    - libreoffice        # PDF export and table-of-contents page numbers
+    - real-browser       # web-app screenshots (Playwright or built-in browser)
+    - desktop-capture    # Codex/Claude desktop and terminal screenshots (computer use)
+    - mermaid-cli        # diagram rendering
+    - vhs                # scripted terminal recordings
