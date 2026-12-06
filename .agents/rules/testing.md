@@ -87,11 +87,26 @@ Do not invent a new project-wide test layout from this harness.
 - Never weaken assertions, lint/type rules, runner configuration, or production behavior merely to make tests pass.
 - Write only inside `verification.allowed-test-write-paths` supplied by Main from the Test Plan.
 
+## Gate economy (browser gates)
+
+These apply to every Testing UI gate and follow `AGENTS.md` → "UI gate economy".
+
+- **Stay inside the target budget** in `verification.target-budget`. Do not add checks the handoff did not list, even "cheap" ones.
+- **Viewports:** run only `verification.viewports`. Never add mobile/tablet widths on your own.
+- **Browser mode:** launch a headed browser on the hardware GPU (`headless: false`, `--ignore-gpu-blocklist`, `--enable-gpu-rasterization`). Before measuring, read and record `UNMASKED_RENDERER_WEBGL`. If it reports SwiftShader, llvmpipe or another software renderer, return `blocked` with the renderer string instead of continuing slowly.
+- **Real vs fixture data:** load large real files once, only for the target that needs them. Use small labelled fixtures for structural checks. Label every fixture-based result; never report a fixture as real evidence.
+- **Driver hygiene:** keep drivers and evidence under the scratchpad, reuse earlier drivers/helpers when the handoff points to them, and fix a driver bug once instead of rerunning whole suites. A driver error is a test-only mismatch, not a product failure.
+- **Locale/account state:** restore any account preference you changed (locale, theme) before returning.
+
 ## Runtime resources
 
 If test execution starts a long-lived server, watcher, browser process, or background service, apply `.agents/rules/runtime-resource-lifecycle.md`.
 
 Track and clean only resources proven to be owned by the current child. Never terminate a process based only on port occupancy.
+
+Never leave a background wait loop, watcher or poll running when you return. Give every poll a timeout. Before your final report, list your own background tasks and stop any that are still running.
+
+When the handoff says a dev server is shared, either attach read-only (never start/stop/restart it) or, if you are the designated starter, hand it over to Main under `handed-over-to-main` instead of stopping it. Start dev servers with output discarded so credential-bearing logs are never written to disk.
 
 ## Completion
 

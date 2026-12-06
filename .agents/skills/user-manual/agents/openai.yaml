@@ -1,0 +1,4 @@
+interface:
+  display_name: "User Manual"
+  short_description: "Write and publish a branded user manual (docx/pdf)"
+  default_prompt: "Use $user-manual to create or update the user manual for this project and publish it as .docx and .pdf."

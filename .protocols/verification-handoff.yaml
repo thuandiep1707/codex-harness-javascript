@@ -29,6 +29,12 @@ verification:
   included: []
   excluded: []
   allowed-test-write-paths: []
+  # Gate economy (AGENTS.md "UI gate economy"). Main fills these; Test Plan and Testing UI must stay inside them.
+  target-budget: "<requested behavior + direct regression risk of the fix; list allowed targets>"
+  viewports: [] # project-configured set only, e.g. ["1920x1080", "1440x900", "1366x768"]
+  browser-mode: "headed-hardware-gpu" # record UNMASKED_RENDERER_WEBGL; software renderer = blocked
+  data-mode: "<real | labelled-fixture | mixed>" # large real files at most once per gate
+  shared-dev-server: null # { starter: true|false, port: 3000 } when parallel gates share one server
 
 internal-capabilities: []
 required-capabilities: []
