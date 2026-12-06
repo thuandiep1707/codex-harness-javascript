@@ -45,4 +45,8 @@ Use only when the workflow entry resolver found relevant project-document/contra
 5. Run relevant existing validation when safe and available.
 6. Return one YAML `acceptance-report` with `accepted`, `revision-required`, or `blocked`.
 
+For a delta acceptance (replan/revision of an already-accepted slice), judge the requested delta and the regressions it causes. Defects outside the delta, including pre-existing ones the gate happened to find, go to `residual-risks` as tracked follow-ups; they do not make the delta `revision-required`. Do not ask Main to obtain extra user confirmation before `finalize` for residual follow-ups; only flag a real conflict with an explicit earlier user instruction.
+
+When proposing gate targets in revalidation, list at most the requested behavior plus the direct regression risks of the fix (see `AGENTS.md` → "UI gate economy"); Main may trim further.
+
 Do not manage Jira, workflow state, or specialist execution. Do not implement product or test code.

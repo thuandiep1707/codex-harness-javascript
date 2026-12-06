@@ -121,7 +121,7 @@ $frontend-delivery
 → UI target: persist pending UI evidence with Coding result
 → after all durable work in slice: one end-to-end Testing UI gate
 → production defect -> `[REVISION]` on affected existing Coding work item(s)
-→ Main verifies reports, source scope, runtime cleanup, and child closure
+→ Main verifies reports, source scope, runtime cleanup, and that the child is no longer running
 → Scrum Master persists only final durable Coding result/blocker/revision/checkpoint when needed
 → close Scrum Master
 → Brain acceptance

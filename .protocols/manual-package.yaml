@@ -1,0 +1,32 @@
+kind: manual-package
+agent: manual
+status: "<needs-clarification|outline-for-approval|needs-capture-assist|ready-for-approval|finalized|blocked>"
+summary: ""
+outputs:
+  formats: []                # md | docx | pdf
+  md-target: ""              # folder inside the working project; empty when md was not requested
+  output-path: ""            # user-entered path for docx/pdf, outside every repository
+  manual-config: ""          # path of manual.json
+  brand-profile: ""          # path of brand.json
+outline:                     # filled for outline-for-approval
+  - {file: "", title: "", template: "", covers: [], visuals: []}
+chapters-changed: []         # chapter files created/updated in this turn
+assets-changed: []
+published: []                # built files with size
+questions: []                # needs-clarification: consolidated, content-changing questions only
+capture-assist: []           # needs-capture-assist: [{shot-id, instruction, why-agent-cannot}]
+review:
+  result: "<not-run|passed|findings>"
+  findings: []
+runtime-resources:
+  acquired: []
+  released: []
+  unresolved: []
+cleanup:
+  processes: "<not-applicable|complete|incomplete>"
+  agent-ready-to-close: false
+blocker:
+  code: ""
+  message: ""
+# Common metadata extension: embed the mapping from .protocols/scope-usage.yaml.
+scope-usage: null
